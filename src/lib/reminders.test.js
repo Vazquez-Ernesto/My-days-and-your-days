@@ -73,3 +73,31 @@ describe('isTimeReached', () => {
     expect(isTimeReached('09:00', new Date('2026-11-20T09:00:00'))).toBe(true);
   });
 });
+
+import { lastActivity as lastAct, NO_LOG_REPEAT_DAYS } from './reminders.js';
+
+describe('aviso de días sin registrar', () => {
+  const prefs = normalizeReminders({});
+  const noLog = (today, last, p = prefs) => dueReminders(null, p, today, { lastActivity: last }).filter((r) => r.type === 'no-log');
+
+  it('último día con actividad: período o cualquier registro, sin contar el futuro', () => {
+    expect(lastAct(['2026-11-03', '2026-11-04'], { '2026-11-10': { mood: 'happy' } }, '2026-11-20')).toBe('2026-11-10');
+    expect(lastAct(['2026-11-25'], {}, '2026-11-20')).toBeNull();
+    expect(lastAct([], {}, '2026-11-20')).toBeNull();
+  });
+
+  it('avisa a los 3 días (por defecto) y después una vez por semana, nunca todos los días', () => {
+    expect(noLog('2026-11-12', '2026-11-10')).toHaveLength(0);           // 2 días
+    const [r] = noLog('2026-11-13', '2026-11-10');                      // 3 días
+    expect(r).toMatchObject({ title: '¿Cómo venís? 🌙', time: '20:00' });
+    expect(r.body).toMatch(/Hace 3 días que no registrás nada/);
+    expect(noLog('2026-11-14', '2026-11-10')).toHaveLength(0);           // 4 días: no repite
+    expect(noLog(`2026-11-${13 + NO_LOG_REPEAT_DAYS}`, '2026-11-10')).toHaveLength(1); // una semana después
+  });
+
+  it('se puede apagar o cambiar los días', () => {
+    expect(noLog('2026-11-13', '2026-11-10', normalizeReminders({ noLog: { on: false } }))).toHaveLength(0);
+    expect(noLog('2026-11-15', '2026-11-10', normalizeReminders({ noLog: { days: 5 } }))).toHaveLength(1);
+    expect(noLog('2026-11-13', null)).toHaveLength(0); // sin ningún registro todavía, no tiene sentido
+  });
+});

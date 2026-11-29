@@ -7,7 +7,7 @@ import { api, ApiError } from './api.js';
 import { currentQuizKey, roundOf } from './quiz.js';
 import { generateKey, encryptJSON, fingerprint } from './crypto.js';
 import { groupPeriods, cycleSummary } from './cycle.js';
-import { dueReminders } from './reminders.js';
+import { dueReminders, lastActivity } from './reminders.js';
 import { partnerReminders } from './partner.js';
 import { addDays } from './dates.js';
 
@@ -107,10 +107,12 @@ export function buildSchedule(state, now = new Date(), today) {
     }
   } else {
     const periods = groupPeriods(state.periodDays);
+    // para los días que vienen suponemos que no registra nada más (si registra, se reprograma)
+    const last = lastActivity(state.periodDays, state.logs, today);
     for (const day of days) {
       const summary = cycleSummary(periods, state.settings, day);
       const pillTaken = day === today && Boolean(state.logs[today]?.pill);
-      for (const r of dueReminders(summary, state.settings.reminders, day, { pillTaken })) {
+      for (const r of dueReminders(summary, state.settings.reminders, day, { pillTaken, lastActivity: last })) {
         items.push({ sendAt: localInstant(day, r.time), payload: { title: r.title, body: r.body, tag: r.id } });
       }
     }

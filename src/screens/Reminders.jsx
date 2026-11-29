@@ -83,6 +83,18 @@ export default function Reminders({ onSettings }) {
         ))}
       </div>
 
+      <h2 className="section-title">Constancia</h2>
+      <div className="card card--list">
+        <Row id="noLog" label="Si dejo de registrar" help="Un recordatorio amable; si seguís sin registrar, una vez por semana"
+          item={prefs.noLog} onChange={(p) => updateReminder('noLog', p)}>
+          <span className="rem-row__extra">
+            <span className="muted small">Avisarme a los</span>
+            <Stepper value={prefs.noLog.days} min={2} max={7} unit="días" label="Días sin registrar"
+              onChange={(v) => updateReminder('noLog', { days: v })} />
+          </span>
+        </Row>
+      </div>
+
       <h2 className="section-title"><Icon name="pill" size={18} /> Píldora anticonceptiva</h2>
       <div className="card card--list">
         <Row id="pill" label="Tomar la píldora" help="Todos los días a la misma hora" item={prefs.pill}
