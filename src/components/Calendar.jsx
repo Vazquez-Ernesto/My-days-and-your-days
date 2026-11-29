@@ -13,12 +13,12 @@ function useDayInfo(data, hideFertile = false) {
   const store = useStore();
   const d = data ?? {
     periodDays: store.state.periodDays, periods: store.periods, predictions: store.predictions,
-    settings: store.state.settings, logs: store.state.logs,
+    settings: store.state.settings, logs: store.state.logs, dayNotes: store.state.sharing.dayNotes,
   };
   return (iso) => {
     let status = dayStatus(iso, d);
     if (hideFertile && (status === 'fertile' || status === 'ovulation')) status = null;
-    return { status, cycleDay: cycleDayOf(iso, d.periods, d.predictions), log: d.logs?.[iso] };
+    return { status, cycleDay: cycleDayOf(iso, d.periods, d.predictions), log: d.logs?.[iso], dayNote: d.dayNotes?.[iso]?.text };
   };
 }
 
@@ -45,7 +45,7 @@ export function MonthGrid({ year, month, selected, editing, onSelect, data, hide
               band && prevBand !== band && 'band--start', band && nextBand !== band && 'band--end',
               iso === today && 'is-today', iso === selected && 'is-selected', editing && iso > today && 'is-disabled'].filter(Boolean).join(' ');
             const date = fromISO(iso);
-            const markers = dayMarkers(d.log, viewer);
+            const markers = dayMarkers(d.log, viewer, d.dayNote);
             const { shown, more } = cellMarkers(markers);
             // guía `accessibility`: el nombre incluye el texto visible ("21"); lo demás va como descripción
             const description = [STATUS_TEXT[d.status], d.cycleDay && `día ${d.cycleDay} del ciclo`, ...markers.map((m) => m.label)]
@@ -99,7 +99,11 @@ export function YearGrid({ year, onPickMonth }) {
 /** Colores siempre a la vista + "¿Qué significa cada ícono?" en un <details> nativo (guía `search-hidden-content`). */
 export function Legend({ hideFertile = false, viewer = 'self' }) {
   const icons = MARKER_LEGEND.filter((l) => viewer === 'self' || !l.private)
-    .map((l) => (viewer === 'partner' && l.key === 'partnerNote' ? { ...l, text: 'Nota que te dejó' } : l));
+    .map((l) => {
+      if (viewer !== 'partner') return l;
+      if (l.key === 'partnerNote') return { ...l, text: 'Nota que te dejó' };
+      return l.partnerText ? { ...l, text: l.partnerText } : l;
+    });
   return (
     <div className="legend-wrap">
       <ul className="legend" aria-label="Colores del calendario">

@@ -8,6 +8,7 @@ import { useState } from 'react';
 import { dayStatus, cycleDayOf } from '../../lib/cycle.js';
 import { snapshotView } from '../../lib/partner.js';
 import SharedDay from '../../components/SharedDay.jsx';
+import DayNoteEditor from '../../components/DayNoteEditor.jsx';
 
 const STATUS_TEXT = { period: 'Tuvo su período', predicted: 'Período previsto', fertile: 'Ventana fértil', ovulation: 'Ovulación prevista' };
 
@@ -27,7 +28,7 @@ export default function PartnerCalendar({ onSettings }) {
       </section>
     );
   }
-  const data = { ...view, logs: snap.days ?? {} };
+  const data = { ...view, logs: snap.days ?? {}, dayNotes: state.partner.dayNotes };
   let status = dayStatus(selected, view);
   if (hideFertile && (status === 'fertile' || status === 'ovulation')) status = null;
   const cycleDay = cycleDayOf(selected, view.periods, view.predictions);
@@ -53,6 +54,7 @@ export default function PartnerCalendar({ onSettings }) {
         </div>
         <p className="muted">{STATUS_TEXT[status] ?? 'Sin eventos'}</p>
         <SharedDay day={snap.days?.[selected]} name={snap.name} />
+        {state.cloud.pairId && !snap.demo && <DayNoteEditor date={selected} name={snap.name} />}
       </div>
     </section>
   );

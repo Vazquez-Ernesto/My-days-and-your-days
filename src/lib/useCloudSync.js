@@ -9,6 +9,7 @@ import { buildSnapshot } from './partner.js';
 import { storeKeys, syncSchedule } from './push.js';
 import { SYNC_INTERVAL_MS } from './config.js';
 import { questionIds, parseQuizMessage, roundOf } from './quiz.js';
+import { parseDayNote } from './dayNotes.js';
 import { lastActivity } from './reminders.js';
 
 const GONE = ['PAIR_NOT_FOUND', 'NOT_A_MEMBER', 'NO_PAIR'];
@@ -56,18 +57,22 @@ async function syncProfilesSafely(api, store, myName) {
 }
 
 /** Procesa mensajes del otro: respuestas de él (para ella) y cuestionarios (para los dos). */
-async function readMessages(api, { state, receiveQuiz }, since) {
+async function readMessages(api, { state, receiveQuiz, receiveDayNotes }, since) {
   const c = state.cloud;
   const msgs = await api.getMessages(c.token, c.pairId, since);
   const replies = [];
+  const dayNotes = [];
   for (const m of msgs.filter((x) => !x.fromMe)) {
     try {
       const p = await decryptJSON(c.key, m);
       if (p.type === 'reply') replies.push({ text: p.text, name: p.name || '', at: m.createdAt });
       const quiz = p.type === 'quiz' ? parseQuizMessage(p) : null; // validado: no guardamos cualquier cosa
       if (quiz) receiveQuiz(quiz.key, quiz.answers, quiz.name, quiz.questions);
+      const note = p.type === 'dayNote' ? parseDayNote(p) : null; // validada antes de guardar
+      if (note) dayNotes.push({ ...note, at: m.createdAt });
     } catch { /* mensaje ilegible: lo ignoramos */ }
   }
+  if (dayNotes.length) receiveDayNotes(dayNotes);
   return { replies, last: msgs.at(-1)?.createdAt ?? null };
 }
 
@@ -127,7 +132,7 @@ export function useCloudSync(api = defaultApi) {
   }, [api]);
 
   const syncPartner = useCallback(async () => {
-    const { state, setPartnerSnapshot, setPartnerUnlinked, markRepliesSent, updatePartner } = ref.current;
+    const { state, setPartnerSnapshot, setPartnerUnlinked, markRepliesSent, updatePartner, markDayNotesSent } = ref.current;
     const c = state.cloud;
     try {
       await sendQuizAnswers(api, ref.current, state.partner.myName);
@@ -138,6 +143,11 @@ export function useCloudSync(api = defaultApi) {
         await api.postMessage(c.token, c.pairId, await encryptJSON(c.key, { type: 'reply', text: r.text, name: state.partner.myName }));
       }
       if (pending.length) markRepliesSent(pending.map((r) => r.at));
+      // Notas para un día de su calendario (cifradas; le llegan al instante como notificación)
+      const notes = Object.entries(state.partner.dayNotes ?? {}).filter(([, n]) => !n.sent);
+      await Promise.all(notes.map(async ([date, n]) => api.postMessage(c.token, c.pairId,
+        await encryptJSON(c.key, { type: 'dayNote', date, text: n.text, name: state.partner.myName }))));
+      if (notes.length) markDayNotesSent(notes.map(([date]) => date));
       try {
         const remote = await api.getSnapshot(c.token, c.pairId);
         if (remote.updatedAt !== state.partner.snapshot?.syncedAt) {
@@ -211,7 +221,9 @@ export function useCloudSync(api = defaultApi) {
   }, [quizPending, noteToday, linked, syncNow]);
 
   // Él: mandar una respuesta enseguida
-  const pendingReplies = role === 'partner' ? store.state.partner.replies.filter((r) => !r.sent).length : 0;
+  const pendingReplies = role === 'partner'
+    ? store.state.partner.replies.filter((r) => !r.sent).length + Object.values(store.state.partner.dayNotes ?? {}).filter((n) => !n.sent).length
+    : 0;
   useEffect(() => {
     if (pendingReplies) syncNow();
   }, [pendingReplies, syncNow]);

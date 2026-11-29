@@ -17,6 +17,7 @@ export const MARKER_LEGEND = [
   { key: 'pill', emoji: '💊', text: 'Píldora tomada', private: true },
   { key: 'partnerNote', emoji: '💌', text: 'Nota para tu pareja' },
   { key: 'note', emoji: '📝', text: 'Nota privada', private: true },
+  { key: 'fromPartner', emoji: '💗', text: 'Nota que te dejó tu pareja', partnerText: 'Nota que le dejaste' },
   { key: 'temp', emoji: '🌡️', text: 'Temperatura' },
   { key: 'weight', emoji: '⚖️', text: 'Peso' },
 ];
@@ -25,22 +26,29 @@ export const MARKER_LEGEND = [
  * Íconos de un día, en orden de prioridad.
  * @param log     registro del día (o lo que ella compartió)
  * @param viewer  'self' (ella) | 'partner' (él: "te dejó una nota" en vez de "nota para tu pareja")
+ * @param dayNote nota de él para ese día (texto), si hay
  */
-export function dayMarkers(log, viewer = 'self') {
-  if (!log) return [];
+/** Reglas, en orden de prioridad: cada una devuelve un marcador o nada. */
+const RULES = [
+  (l) => l.flow && { key: l.flow === 'spotting' ? 'spotting' : 'flow', emoji: l.flow === 'spotting' ? '💧' : '🩸', label: FLOW_LABEL[l.flow] },
+  (l) => l.sex && { key: 'sex', emoji: '❤️', label: `Relaciones ${l.sex === 'protected' ? 'con protección' : 'sin protección'}${l.orgasm ? ', con orgasmo' : ''}` },
+  (l) => MOOD[l.mood] && { key: 'mood', emoji: MOOD[l.mood][0], label: `Ánimo: ${MOOD[l.mood][1]}` },
+  (l) => l.symptoms?.length > 0 && { key: 'symptoms', emoji: '🤕', label: `Síntomas: ${l.symptoms.join(', ')}` },
+  (l) => l.pill && { key: 'pill', emoji: '💊', label: 'Píldora tomada' },
+  (l, viewer) => l.partnerNote?.trim() && { key: 'partnerNote', emoji: '💌', label: viewer === 'partner' ? 'Te dejó una nota' : 'Nota para tu pareja' },
+  (l) => l.note?.trim() && { key: 'note', emoji: '📝', label: 'Nota privada' },
+  (l) => l.temp && { key: 'temp', emoji: '🌡️', label: `Temperatura ${l.temp} °C` },
+  (l) => l.weight && { key: 'weight', emoji: '⚖️', label: `Peso ${l.weight} kg` },
+];
+
+export function dayMarkers(log, viewer = 'self', dayNote = '') {
   const out = [];
-  if (log.flow) out.push({ key: log.flow === 'spotting' ? 'spotting' : 'flow', emoji: log.flow === 'spotting' ? '💧' : '🩸', label: FLOW_LABEL[log.flow] });
-  if (log.sex) {
-    const how = log.sex === 'protected' ? 'con protección' : 'sin protección';
-    out.push({ key: 'sex', emoji: '❤️', label: `Relaciones ${how}${log.orgasm ? ', con orgasmo' : ''}` });
+  if (dayNote?.trim()) out.push({ key: 'fromPartner', emoji: '💗', label: viewer === 'partner' ? 'Le dejaste una nota' : 'Tu pareja te dejó una nota' });
+  if (!log) return out;
+  for (const rule of RULES) {
+    const m = rule(log, viewer);
+    if (m) out.push(m);
   }
-  if (log.mood && MOOD[log.mood]) out.push({ key: 'mood', emoji: MOOD[log.mood][0], label: `Ánimo: ${MOOD[log.mood][1]}` });
-  if (log.symptoms?.length) out.push({ key: 'symptoms', emoji: '🤕', label: `Síntomas: ${log.symptoms.join(', ')}` });
-  if (log.pill) out.push({ key: 'pill', emoji: '💊', label: 'Píldora tomada' });
-  if (log.partnerNote?.trim()) out.push({ key: 'partnerNote', emoji: '💌', label: viewer === 'partner' ? 'Te dejó una nota' : 'Nota para tu pareja' });
-  if (log.note?.trim()) out.push({ key: 'note', emoji: '📝', label: 'Nota privada' });
-  if (log.temp) out.push({ key: 'temp', emoji: '🌡️', label: `Temperatura ${log.temp} °C` });
-  if (log.weight) out.push({ key: 'weight', emoji: '⚖️', label: `Peso ${log.weight} kg` });
   return out;
 }
 

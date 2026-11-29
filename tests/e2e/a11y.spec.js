@@ -76,6 +76,19 @@ for (const theme of ['light', 'dark']) {
       await audit(page, 'Planes');
     });
 
+    test('nota de él para un día (editor)', async ({ page }) => {
+      await seed(page, {
+        role: 'partner', partner: { snapshot: { ...demoSnapshot(), demo: false } }, settings: { theme },
+        cloud: { status: 'active', token: 'x', deviceId: 'd', pairId: 'p', key: 'A'.repeat(43) },
+      });
+      await page.route('http://localhost:8080/**', (r) => r.fulfill({ status: 503, body: '' }));
+      const app = new App(page);
+      await app.goto();
+      await app.openTab('Calendario');
+      await page.getByRole('button', { name: 'Pensando en vos 💗' }).click();
+      await audit(page, 'Nota para un día');
+    });
+
     test('pantallas de él', async ({ page }) => {
       await seed(page, { role: 'partner', partner: { snapshot: demoSnapshot() }, settings: { theme } });
       const app = new App(page);

@@ -71,6 +71,7 @@ export default function CalendarScreen({ onLog, onUpgrade, onSettings }) {
   const moveAny = (delta) => (mode === 'year' ? setView((v) => ({ ...v, y: v.y + delta, dir: delta })) : move(delta));
 
   const log = state.logs[selected];
+  const fromPartner = state.sharing.dayNotes?.[selected];
   const status = STATUS[statusOf(selected)];
   const cycleDay = cycleDayOf(selected, periods, predictions);
   const chance = pregnancyChance(cycleDay, averages.cycleLength, averages.periodLength);
@@ -135,6 +136,11 @@ export default function CalendarScreen({ onLog, onUpgrade, onSettings }) {
             {!status && chance && <span className="chip">{CHANCE[chance]}</span>}
             {!status && !cycleDay && <span className="muted small">Sin datos del ciclo</span>}
           </div>
+          {fromPartner && (
+            <p className="day-note-received">
+              <span aria-hidden="true">💗</span> <strong>{fromPartner.name || 'Tu pareja'} te dejó una nota:</strong> “{fromPartner.text}”
+            </p>
+          )}
           {log && (
             <ul className="log-summary" aria-label="Registro del día">
               {dayMarkers(log).filter((m) => m.key !== 'note' && m.key !== 'partnerNote').map((m) => (

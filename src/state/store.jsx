@@ -29,9 +29,11 @@ const initialState = {
   billing: null, // { status, period, nextPaymentAt, amountArs } de la suscripción, o null
   notified: [], // ids de recordatorios ya enviados como notificación
   // Lo que ELLA comparte con su pareja
-  sharing: { name: '', shares: DEFAULT_SHARES, moments: [], desire: null, inviteCode: null, inbox: [], seenReplyAt: null },
+  sharing: { name: '', shares: DEFAULT_SHARES, moments: [], desire: null, inviteCode: null, inbox: [], seenReplyAt: null,
+    dayNotes: {}, seenDayNotes: {} }, // notas de él para días de su calendario: { fecha: { text, name, at } }
   // Lo que ÉL recibe (en la etapa A, datos de ejemplo; en la B, desde el servidor)
-  partner: { snapshot: null, prefs: DEFAULT_PARTNER_PREFS, seenMomentAt: null, replies: [], myName: '', unlinked: false },
+  partner: { snapshot: null, prefs: DEFAULT_PARTNER_PREFS, seenMomentAt: null, replies: [], myName: '', unlinked: false,
+    dayNotes: {} }, // las notas que él le dejó: { fecha: { text, at, sent } }
   // Conexión con el servidor (vacía = modo prueba, sin servidor)
   cloud: { deviceId: null, token: null, pairId: null, key: null, status: 'none', inviteCode: null, inviteExpiresAt: null,
     lastUploadHash: null, messagesSince: null, lastSyncAt: null,
@@ -71,6 +73,13 @@ function replyReminders({ inbox = [], seenReplyAt }) {
   return [{ id: `reply:${last.at}`, type: 'reply', time: '00:00', title: `${last.name || 'Tu pareja'} te respondió 💌`, body: last.text }];
 }
 
+/** Nota de él para HOY que ella todavía no vio → aviso en Hoy. */
+function dayNoteReminders({ dayNotes = {}, seenDayNotes = {} }, today) {
+  const n = dayNotes[today];
+  if (!n || seenDayNotes[today] === n.at) return [];
+  return [{ id: `daynote:${today}:${n.at}`, type: 'daynote', time: '00:00', title: `${n.name || 'Tu pareja'} te dejó una nota para hoy 💗`, body: n.text }];
+}
+
 const StoreContext = createContext(null);
 
 export function StoreProvider({ children }) {
@@ -102,7 +111,7 @@ export function StoreProvider({ children }) {
         : [...dueReminders(summary, state.settings.reminders, today, {
           pillTaken: Boolean(state.logs[today]?.pill), lastActivity: lastActivity(state.periodDays, state.logs, today),
         }),
-          ...replyReminders(state.sharing)],
+          ...replyReminders(state.sharing), ...dayNoteReminders(state.sharing, today)],
       notificationsEnabled: state.role === 'partner' ? state.partner.prefs.enabled : state.settings.reminders.enabled,
       can: (feature) => hasFeature(state.plan, feature),
     };
@@ -190,6 +199,27 @@ export function StoreProvider({ children }) {
       receiveReplies: (items, since) => setState((s) => ({
         ...s, cloud: { ...s.cloud, messagesSince: since ?? s.cloud.messagesSince },
         sharing: { ...s.sharing, inbox: [...s.sharing.inbox, ...items].slice(-20) },
+      })),
+      // --- notas de él para un día ---
+      setDayNote: (date, text) => setState((s) => ({
+        ...s, partner: { ...s.partner, dayNotes: { ...s.partner.dayNotes, [date]: { text, at: new Date().toISOString(), sent: false } } },
+      })),
+      markDayNotesSent: (dates) => setState((s) => {
+        const dayNotes = { ...s.partner.dayNotes };
+        for (const d of dates) if (dayNotes[d]) dayNotes[d] = { ...dayNotes[d], sent: true };
+        return { ...s, partner: { ...s.partner, dayNotes } };
+      }),
+      receiveDayNotes: (notes) => setState((s) => {
+        if (!notes.length) return s;
+        const dayNotes = { ...s.sharing.dayNotes };
+        for (const n of notes) {
+          if (n.text) dayNotes[n.date] = { text: n.text, name: n.name, at: n.at };
+          else delete dayNotes[n.date]; // la borró
+        }
+        return { ...s, sharing: { ...s.sharing, dayNotes } };
+      }),
+      markDayNoteSeen: (date) => setState((s) => ({
+        ...s, sharing: { ...s.sharing, seenDayNotes: { ...s.sharing.seenDayNotes, [date]: s.sharing.dayNotes[date]?.at } },
       })),
       markRepliesSeen: () => setState((s) => ({ ...s, sharing: { ...s.sharing, seenReplyAt: s.sharing.inbox.at(-1)?.at ?? null } })),
       markRepliesSent: (ats) => setState((s) => ({

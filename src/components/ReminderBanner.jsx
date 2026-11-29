@@ -1,10 +1,10 @@
 import { useStore } from '../state/store.jsx';
 import Icon from './Icons.jsx';
 
-const ICON = { pill: 'pill', appointment: 'stethoscope', fertile: 'egg', ovulation: 'egg', reply: 'heart', 'no-log': 'plus' };
+const ICON = { pill: 'pill', appointment: 'stethoscope', fertile: 'egg', ovulation: 'egg', reply: 'heart', daynote: 'heart', 'no-log': 'plus' };
 
 export default function ReminderBanners({ onLog }) {
-  const { reminders, today, patchLog, markRepliesSeen } = useStore();
+  const { reminders, today, patchLog, markRepliesSeen, markDayNoteSeen } = useStore();
   if (!reminders.length) return null;
   return (
     <div className="stack">
@@ -14,6 +14,9 @@ export default function ReminderBanners({ onLog }) {
           <div className="grow"><strong>{r.title}</strong><p className="muted small">{r.body}</p></div>
           {r.type === 'reply' && (
             <button className="btn btn--primary btn--small" onClick={markRepliesSeen}>💗 Visto</button>
+          )}
+          {r.type === 'daynote' && (
+            <button className="btn btn--primary btn--small" onClick={() => markDayNoteSeen(today)}>💗 Visto</button>
           )}
           {r.type === 'no-log' && onLog && (
             <button className="btn btn--primary btn--small" onClick={() => onLog(today)}>Registrar</button>
