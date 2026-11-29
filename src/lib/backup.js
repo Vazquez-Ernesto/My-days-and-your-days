@@ -10,14 +10,16 @@ export const BACKUP_VERSION = 1;
 const PBKDF2_ITERATIONS = 600_000; // recomendación OWASP para PBKDF2-SHA256
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
-const FLOWS = ['spotting', 'light', 'medium', 'heavy'];
-const MOODS = ['happy', 'calm', 'sensitive', 'sad', 'irritable', 'anxious'];
-const SEX = ['protected', 'unprotected'];
+const FLOWS = new Set(['spotting', 'light', 'medium', 'heavy']);
+const MOODS = new Set(['happy', 'calm', 'sensitive', 'sad', 'irritable', 'anxious']);
+const SEX = new Set(['protected', 'unprotected']);
+const THEMES = new Set(['light', 'dark', 'system']);
+const byText = (a, b) => a.localeCompare(b);
 
 const enc = new TextEncoder();
 const dec = new TextDecoder();
-const toB64 = (bytes) => btoa(String.fromCharCode(...bytes));
-const fromB64 = (b64) => Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+const toB64 = (bytes) => btoa(String.fromCodePoint(...bytes));
+const fromB64 = (b64) => Uint8Array.from(atob(b64), (c) => c.codePointAt(0));
 
 /** Los datos que van en la copia (lista blanca: lo que no está acá, no sale del teléfono). */
 export function buildBackup(state, now = new Date()) {
@@ -109,11 +111,11 @@ const num = (v, min, max) => (typeof v === 'number' && v >= min && v <= max ? v 
 function cleanLog(l) {
   if (!l || typeof l !== 'object') return null;
   const log = {
-    flow: FLOWS.includes(l.flow) ? l.flow : null,
+    flow: FLOWS.has(l.flow) ? l.flow : null,
     symptoms: Array.isArray(l.symptoms) ? l.symptoms.filter((s) => typeof s === 'string').map((s) => s.slice(0, 40)).slice(0, 30) : [],
-    mood: MOODS.includes(l.mood) ? l.mood : null,
+    mood: MOODS.has(l.mood) ? l.mood : null,
     note: str(l.note, 2000),
-    sex: SEX.includes(l.sex) ? l.sex : null,
+    sex: SEX.has(l.sex) ? l.sex : null,
     orgasm: l.orgasm === true,
     weight: num(l.weight, 20, 400),
     temp: num(l.temp, 30, 45),
@@ -127,45 +129,61 @@ const cleanNotes = (notes) => Object.fromEntries(Object.entries(notes && typeof 
   .filter(([d, n]) => DATE.test(d) && typeof n?.text === 'string')
   .map(([d, n]) => [d, { ...n, text: n.text.slice(0, 200), name: str(n.name, 40) }]));
 
+const obj = (v) => (v && typeof v === 'object' ? v : {});
+
+function cleanPeriodDays(days) {
+  return [...new Set((Array.isArray(days) ? days : []).filter((x) => typeof x === 'string' && DATE.test(x)))].sort(byText);
+}
+
+function cleanLogs(logs) {
+  const out = {};
+  for (const [date, l] of Object.entries(obj(logs))) {
+    const log = DATE.test(date) && cleanLog(l);
+    if (log) out[date] = log;
+  }
+  return out;
+}
+
+function cleanSettings(s) {
+  const out = {};
+  if (num(s.cycleLength, 15, 60)) out.cycleLength = s.cycleLength;
+  if (num(s.periodLength, 1, 15)) out.periodLength = s.periodLength;
+  if (THEMES.has(s.theme)) out.theme = s.theme;
+  if (s.reminders && typeof s.reminders === 'object') out.reminders = s.reminders; // se normaliza al cargar
+  return out;
+}
+
+function cleanPhoto(photo) {
+  return typeof photo === 'string' && photo.startsWith('data:image/') ? photo.slice(0, 400_000) : null;
+}
+
 /**
  * No confiamos en el archivo: puede venir editado o de otra app. Dejamos solo lo que conocemos,
  * con los tipos y rangos esperados (si no, una copia rota podría dejar la app en un estado raro).
  */
 export function sanitize(d = {}) {
-  const periodDays = [...new Set((Array.isArray(d.periodDays) ? d.periodDays : []).filter((x) => typeof x === 'string' && DATE.test(x)))].sort();
-  const logs = {};
-  for (const [date, l] of Object.entries(d.logs && typeof d.logs === 'object' ? d.logs : {})) {
-    const log = DATE.test(date) && cleanLog(l);
-    if (log) logs[date] = log;
-  }
-  const s = d.settings && typeof d.settings === 'object' ? d.settings : {};
-  const settings = {
-    ...(num(s.cycleLength, 15, 60) ? { cycleLength: s.cycleLength } : {}),
-    ...(num(s.periodLength, 1, 15) ? { periodLength: s.periodLength } : {}),
-    ...(['light', 'dark', 'system'].includes(s.theme) ? { theme: s.theme } : {}),
-    ...(s.reminders && typeof s.reminders === 'object' ? { reminders: s.reminders } : {}), // se normaliza al cargar
-  };
-  const photo = typeof d.profile?.photo === 'string' && d.profile.photo.startsWith('data:image/') ? d.profile.photo.slice(0, 400_000) : null;
+  const sharing = obj(d.sharing);
+  const partner = obj(d.partner);
   return {
     role: d.role === 'partner' ? 'partner' : 'self',
-    periodDays,
-    logs,
-    settings,
+    periodDays: cleanPeriodDays(d.periodDays),
+    logs: cleanLogs(d.logs),
+    settings: cleanSettings(obj(d.settings)),
     sharing: {
-      name: str(d.sharing?.name, 40),
-      shares: d.sharing?.shares && typeof d.sharing.shares === 'object' ? d.sharing.shares : undefined,
-      moments: Array.isArray(d.sharing?.moments) ? d.sharing.moments.slice(-30) : [],
-      dayNotes: cleanNotes(d.sharing?.dayNotes),
+      name: str(sharing.name, 40),
+      shares: sharing.shares && typeof sharing.shares === 'object' ? sharing.shares : undefined,
+      moments: Array.isArray(sharing.moments) ? sharing.moments.slice(-30) : [],
+      dayNotes: cleanNotes(sharing.dayNotes),
     },
-    partner: { myName: str(d.partner?.myName, 40), prefs: d.partner?.prefs, dayNotes: cleanNotes(d.partner?.dayNotes) },
-    quiz: { days: d.quiz?.days && typeof d.quiz.days === 'object' ? d.quiz.days : {} },
-    profile: { photo },
+    partner: { myName: str(partner.myName, 40), prefs: partner.prefs, dayNotes: cleanNotes(partner.dayNotes) },
+    quiz: { days: obj(d.quiz?.days) },
+    profile: { photo: cleanPhoto(d.profile?.photo) },
   };
 }
 
 /** Resumen para mostrar antes de restaurar. */
 export function summarize(data) {
-  const dates = [...data.periodDays, ...Object.keys(data.logs)].sort();
+  const dates = [...data.periodDays, ...Object.keys(data.logs)].sort(byText);
   return {
     periods: groupPeriods(data.periodDays).length,
     loggedDays: Object.keys(data.logs).length,
