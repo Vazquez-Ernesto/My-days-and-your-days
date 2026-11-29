@@ -12,7 +12,8 @@ export function clearAction(loc = window.location) {
   const params = new URLSearchParams(loc.search);
   params.delete('accion');
   const qs = params.toString();
-  history.replaceState(null, '', `${loc.pathname}${qs ? `?${qs}` : ''}${loc.hash}`);
+  const query = qs ? '?' + qs : '';
+  history.replaceState(null, '', loc.pathname + query + loc.hash);
 }
 
 /** Qué acción abre cada notificación al tocarla (según su tag). */
