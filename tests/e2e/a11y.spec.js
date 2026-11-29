@@ -67,6 +67,15 @@ for (const theme of ['light', 'dark']) {
       await audit(page, 'Informe');
     });
 
+    test('copia de seguridad', async ({ page }) => {
+      await seed(page, { settings: { theme } });
+      const app = new App(page);
+      await app.goto();
+      await app.openSettings();
+      await page.getByRole('button', { name: 'Copia de seguridad' }).click();
+      await audit(page, 'Copia de seguridad');
+    });
+
     test('planes (gratis)', async ({ page }) => {
       await seed(page, { settings: { theme } });
       const app = new App(page);

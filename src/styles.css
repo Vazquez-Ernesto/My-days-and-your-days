@@ -934,3 +934,12 @@ h1, h2, .card__title { font-weight: 800; }
 .day-note .chips { gap: 6px; }
 .day-note__presets { border: 0; margin: 0; padding: 0; min-width: 0; }
 .day-note-received { margin: 0; padding: 10px 12px; border-radius: 14px; background: color-mix(in oklab, var(--primary) 10%, var(--surface)); text-wrap: pretty; }
+
+/* copia de seguridad */
+.password { display: flex; gap: 8px; align-items: stretch; }
+.password .input { flex: 1; min-width: 0; }
+.confirm-dialog { max-width: 360px; width: calc(100% - 32px); border: 0; border-radius: 20px; padding: 20px; color: var(--text); background: var(--surface); overscroll-behavior: contain; }
+.confirm-dialog::backdrop { background: rgba(10, 5, 20, 0.5); overflow: hidden; overscroll-behavior: contain; }
+.confirm-dialog h2 { margin: 0 0 8px; font-size: 1.15rem; }
+.confirm-dialog p { margin: 0 0 16px; text-wrap: pretty; }
+.confirm-dialog .row .btn { flex: 1; }

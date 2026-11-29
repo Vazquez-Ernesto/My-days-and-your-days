@@ -232,6 +232,23 @@ export function StoreProvider({ children }) {
       })),
       markNotified: (ids) => setState((s) => ({ ...s, notified: [...s.notified, ...ids].slice(-50) })),
       reset: () => setState({ ...initialState }),
+      // Copia de seguridad: reemplaza los datos; conserva lo de ESTE teléfono (conexión, plan, PIN)
+      restoreBackup: (d) => setState((s) => ({
+        ...s,
+        onboarded: true,
+        role: d.role,
+        periodDays: d.periodDays,
+        logs: d.logs,
+        settings: { ...initialState.settings, ...d.settings, pin: s.settings.pin, reminders: normalizeReminders(d.settings.reminders) },
+        sharing: {
+          ...initialState.sharing, name: d.sharing.name, moments: d.sharing.moments, dayNotes: d.sharing.dayNotes,
+          shares: { ...DEFAULT_SHARES, ...d.sharing.shares },
+        },
+        partner: { ...s.partner, myName: d.partner.myName, prefs: { ...DEFAULT_PARTNER_PREFS, ...d.partner.prefs }, dayNotes: d.partner.dayNotes },
+        quiz: d.quiz,
+        profile: d.profile,
+        notified: [],
+      })),
     };
   }, []);
 
