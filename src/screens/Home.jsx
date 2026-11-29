@@ -49,6 +49,15 @@ export function Greeting({ name, today }) {
   );
 }
 
+/** Texto del centro del anillo: el número grande y lo que significa. */
+function ringText(summary) {
+  const n = summary.daysUntilNext;
+  if (summary.onPeriod) return { big: `Día ${summary.periodDay}`, small: 'de tu período' };
+  if (summary.phase === 'late') return { big: `${-n}`, small: n === -1 ? 'día de atraso' : 'días de atraso' };
+  if (n === 0) return { big: 'Hoy', small: 'podría llegar tu período' };
+  return { big: `${n}`, small: n === 1 ? 'día para tu período' : 'días para tu período' };
+}
+
 export default function Home({ onUpgrade, onSettings, onQuiz, onLog, syncError }) {
   const { state, summary, predictions, periods, today, averages, setPeriodDays } = useStore();
 
@@ -72,11 +81,7 @@ export default function Home({ onUpgrade, onSettings, onQuiz, onLog, syncError }
   const chance = pregnancyChance(summary.cycleDay, summary.cycleLength, summary.periodLength);
   const fertile = nextFertileWindow(periods, state.settings, predictions, today);
   const next = predictions[0];
-  let big, small;
-  if (summary.onPeriod) { big = `Día ${summary.periodDay}`; small = 'de tu período'; }
-  else if (summary.phase === 'late') { big = `${-summary.daysUntilNext}`; small = `día${summary.daysUntilNext === -1 ? '' : 's'} de atraso`; }
-  else if (summary.daysUntilNext === 0) { big = 'Hoy'; small = 'podría llegar tu período'; }
-  else { big = `${summary.daysUntilNext}`; small = `día${summary.daysUntilNext === 1 ? '' : 's'} para tu período`; }
+  const { big, small } = ringText(summary);
 
   return (
     <section className="screen">
