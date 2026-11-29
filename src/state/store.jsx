@@ -2,7 +2,7 @@ import { createContext, useContext, useEffect, useMemo, useState } from 'react';
 import { groupPeriods, predictCycles, cycleSummary, averages } from '../lib/cycle.js';
 import { todayISO } from '../lib/dates.js';
 import { hasFeature, PREDICTION_MONTHS } from './plans.js';
-import { dueReminders, normalizeReminders, DEFAULT_REMINDERS } from '../lib/reminders.js';
+import { dueReminders, normalizeReminders, lastActivity, DEFAULT_REMINDERS } from '../lib/reminders.js';
 import { sameQuestions } from '../lib/quiz.js';
 import { DEFAULT_SHARES, DEFAULT_PARTNER_PREFS, partnerReminders, makeInviteCode } from '../lib/partner.js';
 
@@ -99,7 +99,9 @@ export function StoreProvider({ children }) {
       summary,
       reminders: state.role === 'partner'
         ? partnerReminders(state.partner.snapshot, state.partner.prefs, today, state.partner.seenMomentAt)
-        : [...dueReminders(summary, state.settings.reminders, today, { pillTaken: Boolean(state.logs[today]?.pill) }),
+        : [...dueReminders(summary, state.settings.reminders, today, {
+          pillTaken: Boolean(state.logs[today]?.pill), lastActivity: lastActivity(state.periodDays, state.logs, today),
+        }),
           ...replyReminders(state.sharing)],
       notificationsEnabled: state.role === 'partner' ? state.partner.prefs.enabled : state.settings.reminders.enabled,
       can: (feature) => hasFeature(state.plan, feature),

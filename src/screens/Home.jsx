@@ -89,7 +89,7 @@ export default function Home({ onUpgrade, onSettings, onQuiz, onLog, syncError }
 
       <SyncNotice error={syncError} />
 
-      <ReminderBanners />
+      <ReminderBanners onLog={onLog} />
 
       <div className="luni-say">
         <Mascot mood={PHASE_MOOD[summary.phase]} size={64} interactive />

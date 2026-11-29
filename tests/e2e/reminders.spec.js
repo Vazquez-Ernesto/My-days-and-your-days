@@ -124,3 +124,30 @@ test('cita médica: avisa el día anterior', async ({ page }) => {
   await app.openTab('Hoy');
   await expect(page.getByRole('status').filter({ hasText: 'Mañana tenés cita médica a las 15:30' })).toBeVisible();
 });
+
+test('si pasan 3 días sin registrar, aparece un aviso amable que lleva a registrar', async ({ page }) => {
+  await freezeDate(page);
+  await seed(page, { logs: { '2026-11-17': { mood: 'happy' } } }); // hoy es 20/11: 3 días
+  const app = new App(page);
+  await app.goto();
+  const banner = page.locator('.reminder--no-log');
+  await expect(banner).toContainText('¿Cómo venís? 🌙');
+  await expect(banner).toContainText('Hace 3 días que no registrás nada');
+  await banner.getByRole('button', { name: 'Registrar' }).click();
+  const sheet = page.getByRole('dialog');
+  await sheet.getByRole('button', { name: /Tranquila/ }).click();
+  await sheet.getByRole('button', { name: 'Guardar' }).click();
+  await expect(banner).toHaveCount(0); // registró: el aviso se va
+});
+
+test('el aviso de días sin registrar se configura en Avisos', async ({ page }) => {
+  await freezeDate(page);
+  await seed(page, { logs: { '2026-11-17': { mood: 'happy' } } });
+  const app = new App(page);
+  await app.goto();
+  await app.openTab('Avisos');
+  await page.getByRole('group', { name: 'Días sin registrar' }).getByRole('button', { name: 'Más' }).click(); // 3 → 4
+  await app.openTab('Hoy');
+  await expect(page.locator('.reminder--no-log')).toHaveCount(0); // con 4 días, hoy todavía no
+  expect((await app.savedState()).settings.reminders.noLog).toMatchObject({ on: true, days: 4 });
+});

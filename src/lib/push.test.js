@@ -15,7 +15,7 @@ const titles = (items) => items.map((i) => `${i.sendAt.toISOString().slice(0, 16
 
 describe('calendario de recordatorios push (próximos 7 días)', () => {
   it('programa los avisos del período a su hora y en orden', () => {
-    const items = buildSchedule(self({}), NOW, '2026-11-20');
+    const items = buildSchedule(self({ noLog: { on: false } }), NOW, '2026-11-20');
     expect(titles(items)).toEqual([
       `${localInstant('2026-11-21', '09:00').toISOString().slice(0, 16)} Tu período llega en 2 días`,
       `${localInstant('2026-11-22', '09:00').toISOString().slice(0, 16)} Tu período llega en 1 día`,
@@ -24,6 +24,14 @@ describe('calendario de recordatorios push (próximos 7 días)', () => {
       `${localInstant('2026-11-25', '12:00').toISOString().slice(0, 16)} Período atrasado`,
       `${localInstant('2026-11-26', '12:00').toISOString().slice(0, 16)} Período atrasado`,
     ]);
+  });
+
+  it('aviso de "sin registrar": el día que se cumplen los días y no antes; si registra hoy, se corre', () => {
+    const noLog = (logs) => titles(buildSchedule(self({}, logs), NOW, '2026-11-20')).filter((t) => t.includes('¿Cómo venís?'));
+    // último registro el 18/11 → a los 3 días: 21/11 a las 20:00
+    expect(noLog({ '2026-11-18': { mood: 'happy' } })).toEqual([`${localInstant('2026-11-21', '20:00').toISOString().slice(0, 16)} ¿Cómo venís? 🌙`]);
+    // registró hoy → recién el 23/11
+    expect(noLog({ '2026-11-20': { mood: 'happy' } })).toEqual([`${localInstant('2026-11-23', '20:00').toISOString().slice(0, 16)} ¿Cómo venís? 🌙`]);
   });
 
   it('no programa nada que ya pasó (hoy a las 09:00 ya pasó)', () => {

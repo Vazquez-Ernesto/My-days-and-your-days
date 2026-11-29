@@ -9,6 +9,7 @@ import { buildSnapshot } from './partner.js';
 import { storeKeys, syncSchedule } from './push.js';
 import { SYNC_INTERVAL_MS } from './config.js';
 import { questionIds, parseQuizMessage, roundOf } from './quiz.js';
+import { lastActivity } from './reminders.js';
 
 const GONE = ['PAIR_NOT_FOUND', 'NOT_A_MEMBER', 'NO_PAIR'];
 
@@ -223,6 +224,7 @@ export function useCloudSync(api = defaultApi) {
   const scheduleKey = pushEnabled
     ? JSON.stringify([store.today, store.state.periodDays, store.state.settings.reminders, store.state.settings.cycleLength,
       store.state.settings.periodLength, store.state.logs[store.today]?.pill, role, store.state.partner.snapshot?.syncedAt,
+      lastActivity(store.state.periodDays, store.state.logs, store.today), // registrar algo corre el aviso de "sin registrar"
       store.state.partner.prefs, JSON.stringify(Object.entries(store.state.quiz.days).map(([k, d]) => [k, Boolean(d.mine), Boolean(d.theirs)])),
       cloud.status, cloud.pairId])
     : null;

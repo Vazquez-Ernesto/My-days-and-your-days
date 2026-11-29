@@ -1,5 +1,5 @@
 // Decide qué recordatorios corresponden HOY. Función pura: fácil de testear.
-import { addDays } from './dates.js';
+import { addDays, diffDays } from './dates.js';
 
 export const DEFAULT_REMINDERS = {
   enabled: false, // notificaciones del sistema (los avisos dentro de la app se ven siempre)
@@ -10,7 +10,20 @@ export const DEFAULT_REMINDERS = {
   logPeriod: { on: true, time: '12:00' },
   pill: { on: false, time: '21:00' },
   appointment: { on: false, date: '', time: '10:00', note: '' },
+  noLog: { on: true, time: '20:00', days: 3 }, // "hace N días que no registrás nada"
 };
+
+/** Cada cuántos días se repite el aviso de "sin registrar" si sigue sin registrar (para no ser pesados). */
+export const NO_LOG_REPEAT_DAYS = 7;
+
+/** Último día (hasta hoy) en que registró algo: un día de período o cualquier dato del registro diario. */
+export function lastActivity(periodDays = [], logs = {}, today) {
+  let last = null;
+  for (const d of [...periodDays, ...Object.keys(logs)]) {
+    if (d <= today && (!last || d > last)) last = d;
+  }
+  return last;
+}
 
 /** Completa valores faltantes y migra el formato de v0.2 ({ enabled, daysBefore, fertile }). */
 export function normalizeReminders(saved = {}) {
@@ -27,10 +40,10 @@ export function normalizeReminders(saved = {}) {
 /**
  * @param summary  resultado de cycleSummary()
  * @param prefs    recordatorios normalizados
- * @param extra    { pillTaken }
+ * @param extra    { pillTaken, lastActivity }
  * @returns [{ id, type, title, body, time }] — el id incluye la fecha para no avisar dos veces el mismo día
  */
-export function dueReminders(summary, prefs, today, { pillTaken = false } = {}) {
+export function dueReminders(summary, prefs, today, { pillTaken = false, lastActivity: last = null } = {}) {
   const out = [];
   const add = (type, item, title, body) => out.push({ id: `${type}:${today}`, type, time: item.time, title, body });
 
@@ -56,6 +69,15 @@ export function dueReminders(summary, prefs, today, { pillTaken = false } = {}) 
   }
 
   if (prefs.pill.on && !pillTaken) add('pill', prefs.pill, 'Hora de tu píldora 💊', 'Marcala como tomada cuando la tomes.');
+
+  // Sin registrar: el día N y después una vez por semana (nunca todos los días)
+  const nl = prefs.noLog;
+  if (nl?.on && last) {
+    const since = diffDays(today, last);
+    if (since >= nl.days && (since - nl.days) % NO_LOG_REPEAT_DAYS === 0) {
+      add('no-log', nl, '¿Cómo venís? 🌙', `Hace ${since} días que no registrás nada. Anotar cómo te sentís ayuda a que tus predicciones sean más precisas.`);
+    }
+  }
 
   const ap = prefs.appointment;
   if (ap.on && ap.date) {
