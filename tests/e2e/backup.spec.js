@@ -2,6 +2,9 @@ import { test, expect } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
 import { App, freezeDate, seed } from './helpers.js';
 
+// cifrar o abrir con contraseña es lento a propósito (PBKDF2 de 600.000 iteraciones): margen para máquinas lentas
+const CRYPTO = 15_000;
+
 const logs = { '2026-11-10': { mood: 'happy', symptoms: ['Cólicos'], note: 'Algo muy privado' } };
 
 async function openBackup(page) {
@@ -29,7 +32,7 @@ test('guardar con contraseña y restaurar en otro teléfono', async ({ page, bro
   const text = await readFile(file, 'utf8');
   expect(JSON.parse(text)).toMatchObject({ format: 'my-days-backup', encrypted: true });
   for (const secret of ['Cólicos', 'Algo muy privado', 'Ana', 'SECRETO-DEL-SERVIDOR', 'CLAVE-DEL-VINCULO']) expect(text).not.toContain(secret);
-  await expect(page.getByText('✓ Copia lista.')).toBeVisible();
+  await expect(page.getByText('✓ Copia lista.')).toBeVisible({ timeout: CRYPTO });
 
   // "Otro teléfono": otros datos y su propia conexión
   const other = await (await browser.newContext()).newPage();
@@ -39,13 +42,14 @@ test('guardar con contraseña y restaurar en otro teléfono', async ({ page, bro
   const app2 = await openBackup(other);
   // se carga el contenido (no la ruta): la carga por ruta falla en silencio si la carpeta tiene tildes
   await other.getByLabel('Elegí el archivo de la copia').setInputFiles({ name: 'copia.json', mimeType: 'application/json', buffer: Buffer.from(text) });
-  await expect(other.getByRole('alert')).toHaveText('Esta copia está protegida: escribí la contraseña.');
+  await expect(other.getByRole('alert')).toHaveText('Esta copia está protegida: escribí la contraseña.', { timeout: CRYPTO });
   await other.getByLabel('Contraseña de la copia').fill('equivocada');
   await other.getByRole('button', { name: 'Abrir' }).click();
-  await expect(other.getByRole('alert')).toHaveText('La contraseña no es correcta (o el archivo está dañado).');
+  await expect(other.getByRole('alert')).toHaveText('La contraseña no es correcta (o el archivo está dañado).', { timeout: CRYPTO });
   await other.getByLabel('Contraseña de la copia').fill('una clave larga');
+  await expect(other.getByRole('button', { name: 'Abrir' })).toBeEnabled({ timeout: CRYPTO });
   await other.getByRole('button', { name: 'Abrir' }).click();
-  await expect(other.getByText(/3 períodos y 1 días registrados/)).toBeVisible();
+  await expect(other.getByText(/3 períodos y 1 días registrados/)).toBeVisible({ timeout: CRYPTO });
 
   await other.getByRole('button', { name: 'Reemplazar mis datos con esta copia' }).click();
   const confirm = other.getByRole('dialog', { name: '¿Reemplazar tus datos?' });

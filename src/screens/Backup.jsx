@@ -63,6 +63,7 @@ export default function Backup({ onBack }) {
   const [error, setError] = useState(null);
   const [confirming, setConfirming] = useState(false);
   const [restored, setRestored] = useState(false);
+  const [opening, setOpening] = useState(false);
 
   const save = async (e) => {
     e.preventDefault();
@@ -81,10 +82,13 @@ export default function Backup({ onBack }) {
   const tryRead = async (text, pass) => {
     setError(null);
     setParsed(null);
+    setOpening(true); // con contraseña tarda un momento (600.000 iteraciones a propósito)
     try {
       setParsed(await readBackup(text, pass));
     } catch (err) {
       setError(err.code ?? 'NOT_A_BACKUP');
+    } finally {
+      setOpening(false);
     }
   };
 
@@ -156,7 +160,7 @@ export default function Backup({ onBack }) {
             <div className="password">
               <input id={`${id}-rpass`} className="input" type="password" autoComplete="current-password" required
                 value={restorePassword} onChange={(e) => setRestorePassword(e.target.value)} />
-              <button type="submit" className="btn btn--primary btn--small">Abrir</button>
+              <button type="submit" className="btn btn--primary btn--small" disabled={opening}>{opening ? 'Abriendo…' : 'Abrir'}</button>
             </div>
           </form>
         )}
