@@ -19,11 +19,12 @@ export default function DayNoteEditor({ date, name }) {
   return (
     <form className="day-note" onSubmit={send}>
       <label htmlFor={`${id}-note`}><strong>Tu nota para este día 💌</strong></label>
-      <div className="chips" role="group" aria-label="Frases rápidas">
+      <fieldset className="chips day-note__presets">
+        <legend className="visually-hidden">Frases rápidas</legend>
         {DAY_NOTE_PRESETS.map((p) => (
           <button key={p} type="button" className={`chip ${text === p ? 'is-on' : ''}`} aria-pressed={text === p} onClick={() => setText(p)}>{p}</button>
         ))}
-      </div>
+      </fieldset>
       <textarea id={`${id}-note`} className="input" rows="2" maxLength={DAY_NOTE_MAX} value={text} aria-describedby={`${id}-help`}
         placeholder={`Algo lindo para ${name || 'ella'} ese día…`} onChange={(e) => setText(e.target.value)} />
       <small id={`${id}-help`} className="muted">Le llega una notificación y la ve en su calendario. Viaja cifrada.</small>

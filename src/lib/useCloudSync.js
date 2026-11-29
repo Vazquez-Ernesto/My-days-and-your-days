@@ -145,9 +145,8 @@ export function useCloudSync(api = defaultApi) {
       if (pending.length) markRepliesSent(pending.map((r) => r.at));
       // Notas para un día de su calendario (cifradas; le llegan al instante como notificación)
       const notes = Object.entries(state.partner.dayNotes ?? {}).filter(([, n]) => !n.sent);
-      for (const [date, n] of notes) {
-        await api.postMessage(c.token, c.pairId, await encryptJSON(c.key, { type: 'dayNote', date, text: n.text, name: state.partner.myName }));
-      }
+      await Promise.all(notes.map(async ([date, n]) => api.postMessage(c.token, c.pairId,
+        await encryptJSON(c.key, { type: 'dayNote', date, text: n.text, name: state.partner.myName }))));
       if (notes.length) markDayNotesSent(notes.map(([date]) => date));
       try {
         const remote = await api.getSnapshot(c.token, c.pairId);
