@@ -5,7 +5,7 @@ import { generateKey, encryptJSON } from './crypto.js';
 
 const source = readFileSync(new URL('../../public/sw.js', import.meta.url), 'utf8');
 
-function loadServiceWorker(keys) {
+function loadServiceWorker(keys, navigator) {
   const handlers = {};
   const shown = [];
   const fakeIndexedDB = {
@@ -27,6 +27,7 @@ function loadServiceWorker(keys) {
     clients: {},
     location: { origin: 'https://app' },
     skipWaiting: () => {},
+    navigator,
   };
   new Function('self', 'indexedDB', 'caches', 'fetch', source)(self, fakeIndexedDB, {}, () => {});
   const push = async (payload) => {
@@ -35,7 +36,16 @@ function loadServiceWorker(keys) {
     await done;
     return shown.at(-1);
   };
-  return { push, shown };
+  const click = async (tag, wins = []) => {
+    const opened = [];
+    let done;
+    self.clients.matchAll = async () => wins;
+    self.clients.openWindow = async (url) => { opened.push(url); };
+    handlers.notificationclick({ notification: { tag, close() {} }, waitUntil: (p) => { done = p; } });
+    await done;
+    return opened;
+  };
+  return { push, shown, click };
 }
 
 describe('service worker: notificaciones push', () => {
@@ -89,5 +99,18 @@ describe('service worker: notificaciones push', () => {
     expect(await sw.push(undefined)).toMatchObject({ title: 'My Days' });
     expect(await sw.push({ type: 'message' })).toMatchObject({ title: 'My Days' });
     expect(sw.shown.every((n) => !n.body.includes('secreto'))).toBe(true);
+  });
+
+  it('pone el globito en el ícono si el sistema lo soporta', async () => {
+    const badges = [];
+    const withBadge = loadServiceWorker({ pair: pairKey, self: selfKey }, { setAppBadge: async (n) => badges.push(n) });
+    await withBadge.push({ type: 'test' });
+    expect(badges).toEqual([1]);
+  });
+
+  it('al tocar una notificación abre lo que corresponde (registrar, calendario o el inicio)', async () => {
+    expect(await sw.click('no-log:2026-11-29')).toEqual(['https://app/?accion=registrar']);
+    expect(await sw.click('daynote:2026-12-03')).toEqual(['https://app/?accion=calendario']);
+    expect(await sw.click('quiz:r2')).toEqual(['https://app/']);
   });
 });

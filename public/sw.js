@@ -1,6 +1,6 @@
 // Service worker de My Days: hace que la app funcione sin internet.
 // Al cambiar algo importante, subí la versión para que se borre la caché vieja.
-const CACHE = 'mydays-v0.21.0';
+const CACHE = 'mydays-v0.22.0';
 // Rutas relativas a la ubicación del service worker (funciona también en una subcarpeta)
 const PRECACHE = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon.svg'];
 
@@ -41,12 +41,22 @@ self.addEventListener('fetch', (event) => {
 });
 
 // Al tocar una notificación, abrimos (o enfocamos) la app.
+// Qué abre cada notificación (misma regla que actionForTag en src/lib/deepLinks.js)
+function actionForTag(tag = '') {
+  if (/^(no-log|late|period-end|pill)/.test(tag)) return 'registrar';
+  if (/^(daynote|period-soon|period-today|fertile|ovulation)/.test(tag)) return 'calendario';
+  return null;
+}
+
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
+  const action = actionForTag(event.notification.tag);
+  const url = action ? `${self.registration.scope}?accion=${action}` : self.registration.scope;
   event.waitUntil(
     self.clients.matchAll({ type: 'window' }).then((wins) => {
       const open = wins.find((w) => 'focus' in w);
-      return open ? open.focus() : self.clients.openWindow(self.registration.scope);
+      if (!open) return self.clients.openWindow(url);
+      return (action && 'navigate' in open ? open.navigate(url) : Promise.resolve(open)).then((w) => (w ?? open).focus());
     }),
   );
 });
@@ -109,7 +119,11 @@ async function buildNotification(data) {
 self.addEventListener('push', (event) => {
   let data = {};
   try { data = event.data ? event.data.json() : {}; } catch { data = {}; }
-  event.waitUntil(buildNotification(data).then((n) => self.registration.showNotification(n.title, {
-    body: n.body, tag: n.tag, icon: 'icons/icon-192.png', badge: 'icons/icon-192.png', lang: 'es', data: { url: self.registration.scope },
-  })));
+  event.waitUntil(buildNotification(data).then((n) => Promise.all([
+    self.registration.showNotification(n.title, {
+      body: n.body, tag: n.tag, icon: 'icons/icon-192.png', badge: 'icons/icon-192.png', lang: 'es', data: { url: self.registration.scope },
+    }),
+    // globito en el ícono (Badging API): se limpia al abrir la app
+    self.navigator?.setAppBadge?.(1).catch(() => {}),
+  ])));
 });
