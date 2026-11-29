@@ -31,3 +31,34 @@ test('tema noche cuando el sistema está en modo oscuro', async ({ page }) => {
   await new App(page).goto();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
 });
+
+test('atajos del ícono: el manifest los declara y cada link abre su acción', async ({ page, request }) => {
+  const manifest = await (await request.get('/manifest.webmanifest')).json();
+  expect(manifest.shortcuts.map((s) => [s.short_name, s.url])).toEqual([
+    ['Registrar', './?accion=registrar'],
+    ['Calendario', './?accion=calendario'],
+  ]);
+
+  await freezeDate(page);
+  await seed(page);
+  await page.goto('/?accion=registrar');
+  await expect(page.getByRole('dialog', { name: /20 de noviembre/ })).toBeVisible(); // hoja de hoy abierta
+  await expect(page).not.toHaveURL(/accion=/); // recargar no la repite
+
+  await page.goto('/?accion=calendario');
+  await expect(page.getByRole('button', { name: 'Calendario' })).toHaveClass(/is-on/);
+
+  await page.goto('/?accion=cualquier-cosa');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+});
+
+test('al abrir la app se limpia el globito del ícono', async ({ page }) => {
+  await page.addInitScript(() => {
+    window.__badgeCleared = 0;
+    navigator.clearAppBadge = () => { window.__badgeCleared++; return Promise.resolve(); };
+  });
+  await freezeDate(page);
+  await seed(page);
+  await new App(page).goto();
+  await expect.poll(() => page.evaluate(() => window.__badgeCleared)).toBeGreaterThan(0);
+});

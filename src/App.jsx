@@ -18,6 +18,7 @@ import { buildSnapshot } from './lib/partner.js';
 import { useCloudSync } from './lib/useCloudSync.js';
 import { useBilling } from './lib/useBilling.js';
 import { isReturnFromCheckout } from './lib/billing.js';
+import { readAction, clearAction, clearBadge } from './lib/deepLinks.js';
 import Quiz from './screens/Quiz.jsx';
 import Icon from './components/Icons.jsx';
 import { permission, showNotification } from './lib/notifications.js';
@@ -84,6 +85,24 @@ export default function App() {
   useReminderNotifications();
   const { syncNow, error: syncError } = useCloudSync();
   const billing = useBilling(state.onboarded && state.role !== 'partner');
+
+  // Links directos (atajos del ícono, notificaciones): ./?accion=registrar | calendario
+  useEffect(() => {
+    if (!state.onboarded) return;
+    const action = readAction();
+    if (!action) return;
+    clearAction();
+    if (action === 'calendario') setTab('calendar');
+    if (action === 'registrar' && state.role !== 'partner') setLogDate(today);
+  }, [state.onboarded]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Al abrir la app (o volver a ella) se limpia el globito del ícono
+  useEffect(() => {
+    clearBadge();
+    const onVisible = () => { if (document.visibilityState === 'visible') clearBadge(); };
+    document.addEventListener('visibilitychange', onVisible);
+    return () => document.removeEventListener('visibilitychange', onVisible);
+  }, []);
 
   if (!state.onboarded) return <div className="app"><Onboarding /></div>;
   if (state.settings.pin && can('pinLock') && !unlocked) {
