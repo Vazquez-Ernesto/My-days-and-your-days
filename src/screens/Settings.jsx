@@ -5,6 +5,7 @@ import { billingSummary } from '../lib/billing.js';
 import { formatLong, todayISO } from '../lib/dates.js';
 import { PremiumGate, PremiumBadge } from '../components/Premium.jsx';
 import Header from '../components/Header.jsx';
+import Report from './Report.jsx';
 import PartnerShareCard from '../components/PartnerShareCard.jsx';
 import ProfileCard from '../components/ProfileCard.jsx';
 import { PLANS } from '../state/plans.js';
@@ -32,27 +33,15 @@ function InstallCard() {
   return null;
 }
 
-function exportCSV(state) {
-  const dates = [...new Set([...state.periodDays, ...Object.keys(state.logs)])].sort();
-  const esc = (v) => `"${String(v ?? '').replaceAll('"', '""')}"`;
-  const rows = [['fecha', 'periodo', 'flujo', 'animo', 'sintomas', 'notas']];
-  dates.forEach((d) => {
-    const l = state.logs[d] ?? {};
-    rows.push([d, state.periodDays.includes(d) ? 'si' : 'no', l.flow, l.mood, (l.symptoms ?? []).join('; '), l.note]);
-  });
-  const blob = new Blob([rows.map((r) => r.map(esc).join(',')).join('\n')], { type: 'text/csv' });
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob);
-  a.download = 'my-days-export.csv';
-  a.click();
-  URL.revokeObjectURL(a.href);
-}
 
 export default function Settings({ onUpgrade, onBack, onInvite, onPreview }) {
   const { state, updateSettings, reset } = useStore();
   const { settings } = state;
   const [pinDraft, setPinDraft] = useState('');
   const [confirmReset, setConfirmReset] = useState(false);
+  const [showReport, setShowReport] = useState(false);
+
+  if (showReport) return <Report onBack={() => setShowReport(false)} />;
 
   return (
     <section className="screen">
@@ -110,11 +99,15 @@ export default function Settings({ onUpgrade, onBack, onInvite, onPreview }) {
         </div>
       </PremiumGate>
 
-      <PremiumGate feature="export" title="Exportar datos (CSV)" onUpgrade={onUpgrade}>
-        <div className="card row row--between">
-          <div><h3>Exportar datos</h3><p className="muted small">Ideal para llevar a tu ginecóloga/o.</p></div>
-          <button className="btn btn--outline btn--small" onClick={() => exportCSV(state)}>Descargar CSV</button>
-        </div>
+      <PremiumGate feature="export" title="Informe para tu médica/o" onUpgrade={onUpgrade}>
+        <button type="button" className="card stats-entry" onClick={() => setShowReport(true)}>
+          <span className="stats-entry__icon" aria-hidden="true">🩺</span>
+          <span className="grow">
+            <strong>Informe para tu médica/o</strong>
+            <small className="muted">Resumen de tus ciclos para llevar a la consulta, en PDF o planilla</small>
+          </span>
+          <span aria-hidden="true">›</span>
+        </button>
       </PremiumGate>
 
 

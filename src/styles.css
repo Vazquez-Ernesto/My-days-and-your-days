@@ -871,3 +871,46 @@ h1, h2, .card__title { font-weight: 800; }
 /* aviso de sincronización (sin servidor o sin conexión): tranquilo, no es un error */
 .sync-notice { display: flex; gap: 12px; align-items: center; border: 1px dashed var(--border); }
 .sync-notice__text { display: flex; flex-direction: column; gap: 2px; text-wrap: pretty; }
+
+/* ===== Informe para la médica/o ===== */
+.report-options__group { border: 0; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; min-width: 0; }
+.report-options__group--col { flex-direction: column; gap: 4px; }
+.report-options__group legend { font-weight: 800; margin-bottom: 8px; padding: 0; }
+/* radios nativos con forma de chip: toda la etiqueta es tocable (guía `forms`) */
+.chip-radio { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 14px; border-radius: 999px;
+  border: 1px solid var(--border); background: var(--surface-2); font-size: 0.88rem; cursor: pointer; }
+.chip-radio:has(input:checked) { border-color: var(--primary); background: color-mix(in oklab, var(--primary) 14%, var(--surface)); font-weight: 700; }
+.chip-radio:has(input:focus-visible) { outline: 2px solid var(--primary); outline-offset: 2px; }
+.chip-radio input, .check input { accent-color: var(--primary); width: 20px; height: 20px; margin: 0; }
+.check { display: flex; align-items: center; gap: 10px; min-height: 44px; font-weight: 600; cursor: pointer; }
+.report-options__group small { margin: -6px 0 6px 30px; text-wrap: pretty; }
+
+/* El informe: una "hoja de papel" igual en los dos temas (es lo que se imprime). Sus colores, en variables propias. */
+.report { --paper: #fff; --paper-ink: #1d1d1f; --paper-muted: #5f5f5f; --paper-label: #6b4b57; --paper-tint: #fdf1f5;
+  --paper-accent: #9b1d4b; --paper-accent-soft: #f0c3d2; --paper-line: #eee; --paper-line-strong: #ccc; }
+.report { background: var(--paper); color: var(--paper-ink); border-radius: 16px; padding: 20px 16px; box-shadow: var(--shadow); font-size: 0.85rem; line-height: 1.45; }
+.report h1 { font-size: 1.25rem; margin: 0 0 4px; }
+.report h2 { font-size: 0.95rem; margin: 18px 0 8px; padding-bottom: 4px; border-bottom: 2px solid var(--paper-accent-soft); color: var(--paper-accent); }
+.report p { margin: 0 0 6px; }
+.report__head p { color: var(--paper-muted); }
+.report__summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 8px 16px; margin: 0; }
+.report__summary div { padding: 8px 10px; border-radius: 10px; background: var(--paper-tint); }
+.report__summary dt { font-size: 0.72rem; color: var(--paper-label); }
+.report__summary dd { margin: 2px 0 0; font-weight: 800; }
+.report table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.report th, .report td { text-align: left; padding: 5px 6px; border-bottom: 1px solid var(--paper-line); }
+.report thead th { font-size: 0.72rem; color: var(--paper-label); border-bottom: 1px solid var(--paper-line-strong); }
+.report tbody th { font-weight: 600; }
+.report ul { margin: 0; padding-left: 18px; }
+.report__foot { margin-top: 18px; padding-top: 8px; border-top: 1px solid var(--paper-line); font-size: 0.72rem; color: var(--paper-muted); }
+
+/* Imprimir / guardar como PDF: solo el informe, en blanco y negro legible, sin la app alrededor */
+@media print {
+  @page { margin: 14mm; }
+  html, body { background: #fff !important; color: #000; }
+  .no-print, .tabbar, .promo, .ad, .sync-notice { display: none !important; }
+  .app, .app__main, .screen { padding: 0 !important; margin: 0 !important; max-width: none !important; background: #fff !important; }
+  .report { box-shadow: none; border-radius: 0; padding: 0; font-size: 10.5pt; }
+  .report section, .report tr { break-inside: avoid; }
+  .report h2 { break-after: avoid; }
+}

@@ -29,7 +29,7 @@ export const PLANS = {
       'Patrones de síntomas por ciclo',
       'Estadísticas: ciclos, períodos, síntomas por fase y ánimo',
       'Vista anual del calendario',
-      'Exportar datos (CSV) para tu médica/o',
+      'Informe para tu médica/o (PDF y planilla)',
       'Bloqueo con PIN',
     ],
   },
@@ -45,7 +45,7 @@ export const COMPARE = [
   ['Patrones de síntomas por ciclo', false, true],
   ['Estadísticas con gráficos', false, true],
   ['Vista anual del calendario', false, true],
-  ['Exportar datos para tu médica/o', false, true],
+  ['Informe para tu médica/o (PDF)', false, true],
   ['Bloqueo con PIN', false, true],
 ];
 
