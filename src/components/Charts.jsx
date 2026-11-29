@@ -100,8 +100,11 @@ export function ColumnChart({ bars, unit, title, minMax = 7 }) {
             <div key={b.key} className="chart__col">
               <button type="button" className="chart__bar" style={{ height: `${(b.y / max) * 100}%` }} aria-label={b.label}>
                 <span className={`chart__tip ${tipSide(((i + 0.5) / bars.length) * 100)}`} aria-hidden="true">{b.label}</span>
-                {i === bars.length - 1 && <span className="chart__cap" aria-hidden="true">{b.y} {unit}</span>}
               </button>
+              {/* etiqueta del último valor, fuera del botón: así no se mezcla con su nombre (WCAG 2.5.3) */}
+              {i === bars.length - 1 && (
+                <span className="chart__cap" aria-hidden="true" style={{ bottom: `calc(${(b.y / max) * 100}% + 3px)` }}>{b.y} {unit}</span>
+              )}
             </div>
           ))}
         </div>

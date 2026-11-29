@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useStore, EMPTY_LOG } from '../state/store.jsx';
 import { formatLong } from '../lib/dates.js';
 
@@ -57,11 +57,28 @@ export default function DayLogSheet({ date, onClose }) {
   });
   const save = () => { saveLog(date, log); onClose(); };
 
+  // guía `dialog`: <dialog> nativo con showModal(): el foco queda adentro, Escape y el gesto de volver cierran
+  const ref = useRef(null);
+  useEffect(() => {
+    const d = ref.current;
+    if (!d.open) d.showModal();
+    d.addEventListener('close', onClose);
+    return () => d.removeEventListener('close', onClose);
+  }, [onClose]);
+  // tocar fuera de la hoja la cierra (closedby="any" todavía no anda en Safari)
+  const outside = (e) => {
+    if (e.target !== e.currentTarget) return;
+    const r = e.currentTarget.getBoundingClientRect();
+    if (e.clientY < r.top || e.clientY > r.bottom || e.clientX < r.left || e.clientX > r.right) e.currentTarget.close();
+  };
+
   return (
-    <div className="sheet-backdrop" onClick={onClose}>
-      <div className="sheet" onClick={(e) => e.stopPropagation()} role="dialog" aria-label={`Registro del ${formatLong(date)}`}>
-        <div className="sheet__handle" />
-        <h2>{formatLong(date)}</h2>
+    <dialog ref={ref} className="sheet" aria-labelledby="log-title" closedby="any" onClick={outside}>
+        <div className="sheet__head">
+          <div className="sheet__handle" aria-hidden="true" />
+          <h2 id="log-title">{formatLong(date)}</h2>
+          <form method="dialog"><button type="submit" className="icon-btn" aria-label="Cerrar">✕</button></form>
+        </div>
 
         <label className="switch-row">
           <span>Tengo el período este día</span>
@@ -144,7 +161,6 @@ export default function DayLogSheet({ date, onClose }) {
         </section>
 
         <button className="btn btn--primary btn--block" onClick={save}>Guardar</button>
-      </div>
-    </div>
+    </dialog>
   );
 }

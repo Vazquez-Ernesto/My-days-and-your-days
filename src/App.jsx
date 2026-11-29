@@ -118,7 +118,7 @@ export default function App() {
       <main className="app__main" key={`${tab}-${showSettings}-${showPreview}-${showQuiz}`}>{content}</main>
       <nav className="tabbar" aria-label="Navegación principal">
         {tabs.map((t) => (
-          <button key={t.id} aria-label={t.label}
+          <button key={t.id}
             className={`tabbar__btn ${t.action ? 'tabbar__btn--action' : ''} ${tab === t.id && !showSettings && !showPreview && !showQuiz ? 'is-on' : ''}`}
             onClick={() => {
               if (t.action) return setLogDate(today);
@@ -128,7 +128,8 @@ export default function App() {
               setTab(t.id);
             }}>
             <span className="tabbar__icon"><Icon name={t.icon} size={t.action ? 20 : 22} strokeWidth={t.action ? 3 : 2} /></span>
-            <span className="tabbar__label" aria-hidden="true">{t.short ?? t.label}</span>
+            {/* el nombre accesible es el texto visible (WCAG 2.5.3) */}
+            <span className="tabbar__label">{t.short ?? t.label}</span>
           </button>
         ))}
       </nav>

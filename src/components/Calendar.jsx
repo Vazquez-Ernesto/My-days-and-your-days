@@ -52,12 +52,12 @@ export function MonthGrid({ year, month, selected, editing, onSelect, data, hide
               .filter(Boolean).join('. ');
             return (
               <button key={iso} className={cls} onClick={() => onSelect(iso)} data-date={iso}
-                aria-label={`${date.getUTCDate()} de ${MONTHS[date.getUTCMonth()].toLowerCase()}`}
                 aria-description={description || undefined}
                 disabled={editing && iso > today} aria-pressed={editing ? d.status === 'period' : undefined}
                 aria-current={iso === today ? 'date' : undefined}>
-                <span className="cal__num">{date.getUTCDate()}</span>
-                <span className="cal__cd">{d.cycleDay ?? ''}</span>
+                {/* nombre = texto visible + lo que falta oculto: "21 de noviembre" (WCAG 2.5.3) */}
+                <span className="cal__num">{date.getUTCDate()}<span className="visually-hidden"> de {MONTHS[date.getUTCMonth()].toLowerCase()}</span></span>
+                <span className="cal__cd" aria-hidden="true">{d.cycleDay ?? ''}</span>
                 {shown.length > 0 && (
                   <span className="cal__marks" aria-hidden="true">
                     {shown.map((m) => <i key={m.key} className={`mark mark--${m.key}`}>{m.emoji}</i>)}
@@ -81,9 +81,9 @@ export function YearGrid({ year, onPickMonth }) {
     <div className="year">
       {MONTHS.map((name, m) => (
         <button key={name} className={`year__month ${year === current.getUTCFullYear() && m === current.getUTCMonth() ? 'is-current' : ''}`}
-          onClick={() => onPickMonth(m)} aria-label={`${name} ${year}`}>
-          <strong>{name.slice(0, 3)}</strong>
-          <div className="year__grid">
+          onClick={() => onPickMonth(m)}>
+          <strong>{name.slice(0, 3)}<span className="visually-hidden"> ({name.toLowerCase()} {year})</span></strong>
+          <div className="year__grid" aria-hidden="true">
             {monthMatrix(year, m).flat().map((iso) => {
               if (fromISO(iso).getUTCMonth() !== m) return <i key={iso} />;
               const { status } = info(iso);

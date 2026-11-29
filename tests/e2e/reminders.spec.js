@@ -56,7 +56,7 @@ test('activar notificaciones push: suscribe el teléfono y programa los avisos C
 
   const app = new App(page);
   await app.goto();
-  await app.openTab('Recordatorios');
+  await app.openTab('Avisos');
   await page.getByRole('switch', { name: 'Activar notificaciones push' }).check();
   await expect(page.getByText('Activadas ✓ Llegan aunque la app esté cerrada.')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Enviar notificación de prueba' })).toBeVisible();
@@ -77,7 +77,7 @@ test('avisa si la usuaria bloqueó las notificaciones', async ({ page }) => {
   await seed(page);
   const app = new App(page);
   await app.goto();
-  await app.openTab('Recordatorios');
+  await app.openTab('Avisos');
   // click() y no check(): el switch se enciende y vuelve a apagarse enseguida porque el permiso fue rechazado
   await page.getByRole('switch', { name: 'Activar notificaciones push' }).click();
   await expect(page.getByRole('alert')).toContainText('Las notificaciones están bloqueadas');
@@ -98,7 +98,7 @@ test('píldora: el aviso desaparece al marcarla como tomada', async ({ page }) =
   await seed(page);
   const app = new App(page);
   await app.goto();
-  await app.openTab('Recordatorios');
+  await app.openTab('Avisos');
   await page.getByRole('switch', { name: 'Tomar la píldora' }).check();
   await page.getByLabel('Hora').last().fill('08:30');
   await app.openTab('Hoy');
@@ -116,7 +116,7 @@ test('cita médica: avisa el día anterior', async ({ page }) => {
   await seed(page);
   const app = new App(page);
   await app.goto();
-  await app.openTab('Recordatorios');
+  await app.openTab('Avisos');
   await page.getByRole('switch', { name: 'Cita con el médico' }).check();
   await page.locator('#rem-appointment-date').fill('2026-11-21');
   await page.locator('#rem-appointment-time').fill('15:30');
