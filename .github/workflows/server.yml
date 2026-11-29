@@ -2,9 +2,9 @@ name: Servidor (Java)
 
 on:
   push:
-    paths: ['server/**', '.github/workflows/server.yml']
+    paths: ['server/**', '.github/workflows/server.yml', '.github/scripts/**']
   pull_request:
-    paths: ['server/**', '.github/workflows/server.yml']
+    paths: ['server/**', '.github/workflows/server.yml', '.github/scripts/**']
 
 jobs:
   # Unitarios + integración con H2 (rápido)
@@ -20,8 +20,12 @@ jobs:
           distribution: temurin
           java-version: 21
           cache: maven
+      - uses: actions/cache@v4
+        with:
+          path: ~/.m2/wrapper
+          key: maven-wrapper-${{ hashFiles('server/.mvn/wrapper/maven-wrapper.properties') }}
       - name: Descargar Maven (con reintentos)
-        run: for i in 1 2 3; do ./mvnw -q -v && break || { echo "Reintento $i…"; sleep 10; }; done
+        run: ../.github/scripts/ensure-maven.sh
       - run: ./mvnw -B verify
 
   # Los mismos tests contra PostgreSQL real (como en producción)
@@ -50,6 +54,10 @@ jobs:
           distribution: temurin
           java-version: 21
           cache: maven
+      - uses: actions/cache@v4
+        with:
+          path: ~/.m2/wrapper
+          key: maven-wrapper-${{ hashFiles('server/.mvn/wrapper/maven-wrapper.properties') }}
       - name: Descargar Maven (con reintentos)
-        run: for i in 1 2 3; do ./mvnw -q -v && break || { echo "Reintento $i…"; sleep 10; }; done
+        run: ../.github/scripts/ensure-maven.sh
       - run: ./mvnw -B verify
