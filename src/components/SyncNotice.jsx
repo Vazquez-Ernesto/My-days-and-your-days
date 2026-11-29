@@ -7,9 +7,12 @@ import Mascot from './Mascot.jsx';
  * Los datos nunca corren peligro (se guardan en el teléfono), así que no es una alerta:
  * es un <output>, que el lector de pantalla anuncia sin interrumpir (guía `accessibility`, live regions "polite").
  */
+const pendingText = (n) => (n === 1 ? '1 respuesta del cuestionario espera' : `${n} respuestas del cuestionario esperan`);
+
 export default function SyncNotice({ error }) {
   const { state } = useStore();
-  if (!error) return null;
+  // ella solo sincroniza con el vínculo activo; él (pareja) lo decide quien lo muestra
+  if (!error || (state.role !== 'partner' && state.cloud.status !== 'active')) return null;
   const pending = Object.values(state.quiz.days).filter((d) => d.mine && !d.sent).length;
   const last = state.cloud.lastSyncAt;
 
@@ -34,7 +37,7 @@ export default function SyncNotice({ error }) {
         {(last || pending > 0) && (
           <span className="muted small">
             {last && `Última sincronización: ${timeAgo(last)}.`}
-            {pending > 0 && ` ${pending === 1 ? '1 respuesta del cuestionario espera' : `${pending} respuestas del cuestionario esperan`} para enviarse.`}
+            {pending > 0 && ` ${pendingText(pending)} para enviarse.`}
           </span>
         )}
       </span>

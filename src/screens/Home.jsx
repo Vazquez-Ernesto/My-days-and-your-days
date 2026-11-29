@@ -82,7 +82,7 @@ export default function Home({ onUpgrade, onSettings, onQuiz, onLog, syncError }
     <section className="screen">
       <Header title={<Greeting name={name} today={today} />} onSettings={onSettings} />
 
-      {state.cloud.status === 'active' && <SyncNotice error={syncError} />}
+      <SyncNotice error={syncError} />
 
       <ReminderBanners />
 
