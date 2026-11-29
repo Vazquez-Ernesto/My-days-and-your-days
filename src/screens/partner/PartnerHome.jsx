@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import SyncNotice from '../../components/SyncNotice.jsx';
 import { useStore } from '../../state/store.jsx';
 import CycleRing from '../../components/CycleRing.jsx';
 import CycleTimeline from '../../components/CycleTimeline.jsx';
@@ -86,7 +87,7 @@ export default function PartnerHome({ snapshot, preview = false, onSettings, onC
         </div>
         {online && !preview && <button className="btn btn--soft btn--small" onClick={onSync}>Actualizar</button>}
       </div>
-      {online && syncError && <p className="notice notice--error" role="alert">No pudimos actualizar: revisá tu conexión.</p>}
+      {online && <SyncNotice error={syncError} />}
 
       {snapshot.waiting && (
         <div className="card center stack" role="status">

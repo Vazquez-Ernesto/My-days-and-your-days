@@ -12,6 +12,7 @@ export class ApiError extends Error {
 /** Mensajes para mostrar en pantalla según el código de error del servidor. */
 export const ERROR_TEXT = {
   NETWORK: 'No pudimos conectar con el servidor. Revisá tu conexión e intentá de nuevo.',
+  SERVER_DOWN: 'El servidor de My Days no está disponible por ahora. Probá de nuevo más tarde.',
   NO_SERVER: 'El servidor todavía no está configurado.',
   INVITE_NOT_FOUND: 'No encontramos esa invitación. Pedile que te mande el link de nuevo.',
   INVITE_EXPIRED: 'La invitación venció (dura 24 horas). Pedile que genere una nueva.',
@@ -47,6 +48,8 @@ export function createApi(baseUrl = API_URL, fetchImpl = (...args) => fetch(...a
     }
     if (res.status === 204) return null;
     const data = await res.json().catch(() => null);
+    // 5xx sin código nuestro (ej. Render suspendido o caído, que devuelve HTML): el servidor no está disponible
+    if (!res.ok && res.status >= 500 && !data?.code) throw new ApiError(res.status, 'SERVER_DOWN', ERROR_TEXT.SERVER_DOWN);
     if (!res.ok) throw new ApiError(res.status, data?.code ?? 'HTTP_' + res.status, data?.detail);
     return data;
   }

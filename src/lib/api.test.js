@@ -30,6 +30,18 @@ describe('cliente de la API', () => {
     expect(errorText(err)).toMatch(/No pudimos conectar/);
   });
 
+  it('servidor suspendido o caído (5xx con HTML, ej. Render): error SERVER_DOWN entendible', async () => {
+    const html = () => Promise.resolve({ ok: false, status: 503, json: () => Promise.reject(new SyntaxError('no es JSON')) });
+    const err = await createApi('https://srv', html).myPair('tok').catch((e) => e);
+    expect(err).toMatchObject({ status: 503, code: 'SERVER_DOWN' });
+    expect(errorText(err)).toMatch(/no está disponible/);
+  });
+
+  it('un 5xx con código nuestro mantiene su código (ej. Mercado Pago caído)', async () => {
+    const api = createApi('https://srv', () => json(502, { code: 'PAYMENT_PROVIDER_ERROR', detail: 'caído' }));
+    expect((await api.getPrices().catch((e) => e)).code).toBe('PAYMENT_PROVIDER_ERROR');
+  });
+
   it('sin servidor configurado no intenta llamar', async () => {
     const fetchMock = vi.fn();
     const err = await createApi(null, fetchMock).registerDevice().catch((e) => e);

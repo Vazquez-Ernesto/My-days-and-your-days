@@ -867,3 +867,7 @@ h1, h2, .card__title { font-weight: 800; }
   .chart__dot::before, .chart__bar, .ranked__track i { background: CanvasText; }
   .heat__cell { border: 1px solid CanvasText; }
 }
+
+/* aviso de sincronización (sin servidor o sin conexión): tranquilo, no es un error */
+.sync-notice { display: flex; gap: 12px; align-items: center; border: 1px dashed var(--border); }
+.sync-notice__text { display: flex; flex-direction: column; gap: 2px; text-wrap: pretty; }
