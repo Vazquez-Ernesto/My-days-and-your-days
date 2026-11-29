@@ -24,3 +24,24 @@ test('registrar síntomas, ánimo y nota de un día', async ({ page }) => {
   const state = await app.savedState();
   expect(state.logs['2026-11-20']).toMatchObject({ mood: 'irritable', symptoms: ['Cólicos', 'Hinchazón'] });
 });
+
+test('la hoja de registro se cierra sin guardar: botón Cerrar, Escape o tocando afuera', async ({ page }) => {
+  await freezeDate(page);
+  await seed(page);
+  const app = new App(page);
+  await app.goto();
+
+  let sheet = await app.openLog();
+  await sheet.getByRole('button', { name: /Feliz/ }).click();
+  await page.keyboard.press('Escape');
+  await expect(sheet).toBeHidden();
+
+  sheet = await app.openLog();
+  await page.mouse.click(195, 20); // arriba de todo, fuera de la hoja
+  await expect(sheet).toBeHidden();
+
+  sheet = await app.openLog();
+  await sheet.getByRole('button', { name: 'Cerrar', exact: true }).click();
+  await expect(sheet).toBeHidden();
+  expect((await app.savedState()).logs['2026-11-20']).toBeUndefined(); // no se guardó nada
+});

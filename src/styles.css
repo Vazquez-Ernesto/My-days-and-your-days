@@ -471,7 +471,6 @@ textarea, .input {
 
 /* ===== v0.2: recordatorios ===== */
 .reminder { display: flex; gap: 12px; align-items: center; border-left: 6px solid var(--primary); padding: 12px 14px; }
-.reminder__icon { font-size: 1.4rem; }
 .switch-row--flat { padding: 0; background: none; }
 .switch-row--flat h3 { margin: 0; }
 .setting-row input[type='checkbox'] { width: 22px; height: 22px; accent-color: var(--primary); }
@@ -524,7 +523,7 @@ textarea, .input {
 /* recordatorios */
 .reminder { display: flex; gap: 12px; align-items: center; border-left: 6px solid var(--primary); padding: 12px 14px; }
 .reminder--pill, .reminder--appointment { border-left-color: var(--ovulation); }
-.reminder__icon { color: var(--primary-ink); display: grid; }
+.reminder__icon { font-size: 1.4rem; color: var(--primary-ink); display: grid; }
 .card--list { padding: 0; overflow: hidden; }
 .rem-row { padding: 14px 16px; border-bottom: 1px solid var(--border); display: flex; flex-direction: column; gap: 10px; }
 .rem-row:last-child { border-bottom: 0; }

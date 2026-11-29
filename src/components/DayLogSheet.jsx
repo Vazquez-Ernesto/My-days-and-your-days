@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
+import { useModalDialog } from '../lib/useModalDialog.js';
 import { useStore, EMPTY_LOG } from '../state/store.jsx';
 import { formatLong } from '../lib/dates.js';
 
@@ -57,23 +58,10 @@ export default function DayLogSheet({ date, onClose }) {
   });
   const save = () => { saveLog(date, log); onClose(); };
 
-  // guía `dialog`: <dialog> nativo con showModal(): el foco queda adentro, Escape y el gesto de volver cierran
-  const ref = useRef(null);
-  useEffect(() => {
-    const d = ref.current;
-    if (!d.open) d.showModal();
-    d.addEventListener('close', onClose);
-    return () => d.removeEventListener('close', onClose);
-  }, [onClose]);
-  // tocar fuera de la hoja la cierra (closedby="any" todavía no anda en Safari)
-  const outside = (e) => {
-    if (e.target !== e.currentTarget) return;
-    const r = e.currentTarget.getBoundingClientRect();
-    if (e.clientY < r.top || e.clientY > r.bottom || e.clientX < r.left || e.clientX > r.right) e.currentTarget.close();
-  };
+  const ref = useModalDialog(onClose);
 
   return (
-    <dialog ref={ref} className="sheet" aria-labelledby="log-title" closedby="any" onClick={outside}>
+    <dialog ref={ref} className="sheet" aria-labelledby="log-title">
         <div className="sheet__head">
           <div className="sheet__handle" aria-hidden="true" />
           <h2 id="log-title">{formatLong(date)}</h2>

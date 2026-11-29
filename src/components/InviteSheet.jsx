@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
+import { useModalDialog } from '../lib/useModalDialog.js';
 import QRCode from 'qrcode';
 import { useStore } from '../state/store.jsx';
 import { inviteLink } from '../lib/partner.js';
@@ -57,22 +58,10 @@ export default function InviteSheet({ onClose }) {
   };
   const share = () => navigator.share?.({ title: 'My Days', text: 'Vinculate conmigo en My Days 💞', url: link }).catch(() => {});
 
-  // <dialog> nativo (guía `dialog`): foco adentro, Escape cierra
-  const ref = useRef(null);
-  useEffect(() => {
-    const d = ref.current;
-    if (!d.open) d.showModal();
-    d.addEventListener('close', onClose);
-    return () => d.removeEventListener('close', onClose);
-  }, [onClose]);
-  const outside = (e) => {
-    if (e.target !== e.currentTarget) return;
-    const r = e.currentTarget.getBoundingClientRect();
-    if (e.clientY < r.top || e.clientY > r.bottom || e.clientX < r.left || e.clientX > r.right) e.currentTarget.close();
-  };
+  const ref = useModalDialog(onClose);
 
   return (
-    <dialog ref={ref} className="sheet invite" aria-labelledby="invite-title" closedby="any" onClick={outside}>
+    <dialog ref={ref} className="sheet invite" aria-labelledby="invite-title">
         <div className="sheet__handle" aria-hidden="true" />
         <Mascot mood="love" size={72} className="center-block" />
         <h2 id="invite-title">Invitar a mi pareja</h2>
