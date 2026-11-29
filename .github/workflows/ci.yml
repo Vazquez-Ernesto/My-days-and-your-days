@@ -25,10 +25,13 @@ jobs:
           distribution: temurin
           java-version: 21
           cache: maven
-      # Maven Wrapper descarga Maven de Maven Central; a veces esa descarga falla en GitHub: reintentamos
+      # La distribución de Maven que baja el wrapper (setup-java solo cachea las dependencias)
+      - uses: actions/cache@v4
+        with:
+          path: ~/.m2/wrapper
+          key: maven-wrapper-${{ hashFiles('server/.mvn/wrapper/maven-wrapper.properties') }}
       - name: Descargar Maven (con reintentos)
-        working-directory: server
-        run: for i in 1 2 3; do ./mvnw -q -v && break || { echo "Reintento $i…"; sleep 10; }; done
+        run: .github/scripts/ensure-maven.sh
       - name: Instalar Chromium para Playwright
         run: npx playwright install --with-deps chromium
       - name: Tests E2E
