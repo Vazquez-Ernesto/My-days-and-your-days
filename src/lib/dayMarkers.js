@@ -17,6 +17,7 @@ export const MARKER_LEGEND = [
   { key: 'pill', emoji: '💊', text: 'Píldora tomada', private: true },
   { key: 'partnerNote', emoji: '💌', text: 'Nota para tu pareja' },
   { key: 'note', emoji: '📝', text: 'Nota privada', private: true },
+  { key: 'fromPartner', emoji: '💗', text: 'Nota que te dejó tu pareja', partnerText: 'Nota que le dejaste' },
   { key: 'temp', emoji: '🌡️', text: 'Temperatura' },
   { key: 'weight', emoji: '⚖️', text: 'Peso' },
 ];
@@ -25,10 +26,12 @@ export const MARKER_LEGEND = [
  * Íconos de un día, en orden de prioridad.
  * @param log     registro del día (o lo que ella compartió)
  * @param viewer  'self' (ella) | 'partner' (él: "te dejó una nota" en vez de "nota para tu pareja")
+ * @param dayNote nota de él para ese día (texto), si hay
  */
-export function dayMarkers(log, viewer = 'self') {
-  if (!log) return [];
+export function dayMarkers(log, viewer = 'self', dayNote = '') {
   const out = [];
+  if (dayNote?.trim()) out.push({ key: 'fromPartner', emoji: '💗', label: viewer === 'partner' ? 'Le dejaste una nota' : 'Tu pareja te dejó una nota' });
+  if (!log) return out;
   if (log.flow) out.push({ key: log.flow === 'spotting' ? 'spotting' : 'flow', emoji: log.flow === 'spotting' ? '💧' : '🩸', label: FLOW_LABEL[log.flow] });
   if (log.sex) {
     const how = log.sex === 'protected' ? 'con protección' : 'sin protección';

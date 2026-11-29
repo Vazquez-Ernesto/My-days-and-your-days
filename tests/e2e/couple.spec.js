@@ -307,4 +307,38 @@ test.describe('modo pareja real (ella ↔ servidor ↔ él)', () => {
     await him.getByRole('button', { name: 'Empezar' }).click();
     await expect(him.locator('.quiz__question')).not.toHaveText(herQuestions[0]);
   });
+
+  test('él le deja una nota para un día: le llega cifrada y la ve en su calendario y en Hoy', async ({ browser }) => {
+    test.setTimeout(60_000);
+    const { her, him, herApp, himApp } = await openPhones(browser);
+    const link = await createInvite(her, herApp);
+    await joinWith(him, himApp, link);
+    await expect(him.getByText('¡Listo, ya están vinculados! 💞')).toBeVisible();
+    await her.reload();
+    await expect(async () => {
+      await him.getByRole('button', { name: 'Actualizar' }).click();
+      await expect(him.getByText('Compartiendo con Ana')).toBeVisible({ timeout: 1500 });
+    }).toPass({ timeout: 20_000 });
+
+    // Él: calendario → hoy → frase rápida → Enviar
+    const today = await him.evaluate(() => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; });
+    await himApp.openTab('Calendario');
+    await him.locator(`[data-date="${today}"]`).click();
+    await him.getByRole('button', { name: 'Pensando en vos 💗' }).click();
+    await him.getByRole('button', { name: 'Enviar' }).click();
+    await expect(him.locator('.day-note output')).toHaveText('Enviada ✓', { timeout: 20_000 });
+    await expect(him.locator(`[data-date="${today}"] .cal__marks`)).toContainText('💗');
+
+    // Ella: le aparece en Hoy (es para hoy) y en su calendario
+    await expect(async () => {
+      await her.reload();
+      await expect(her.locator('.reminder--daynote')).toContainText('te dejó una nota para hoy 💗', { timeout: 2000 });
+    }).toPass({ timeout: 25_000 });
+    await expect(her.locator('.reminder--daynote')).toContainText('Pensando en vos 💗');
+    await her.locator('.reminder--daynote').getByRole('button', { name: '💗 Visto' }).click();
+    await expect(her.locator('.reminder--daynote')).toHaveCount(0);
+    await herApp.openTab('Calendario');
+    await expect(her.locator(`[data-date="${today}"] .cal__marks`)).toContainText('💗');
+    await expect(her.locator('.day-note-received')).toContainText('“Pensando en vos 💗”');
+  });
 });
