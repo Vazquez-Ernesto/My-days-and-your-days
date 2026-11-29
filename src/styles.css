@@ -887,8 +887,8 @@ h1, h2, .card__title { font-weight: 800; }
 
 /* El informe: una "hoja de papel" igual en los dos temas (es lo que se imprime). Sus colores, en variables propias. */
 .report { --paper: #fff; --paper-ink: #1d1d1f; --paper-muted: #5f5f5f; --paper-label: #6b4b57; --paper-tint: #fdf1f5;
-  --paper-accent: #9b1d4b; --paper-accent-soft: #f0c3d2; --paper-line: #eee; --paper-line-strong: #ccc; }
-.report { background: var(--paper); color: var(--paper-ink); border-radius: 16px; padding: 20px 16px; box-shadow: var(--shadow); font-size: 0.85rem; line-height: 1.45; }
+  --paper-accent: #9b1d4b; --paper-accent-soft: #f0c3d2; --paper-line: #eee; --paper-line-strong: #ccc;
+  background: var(--paper); color: var(--paper-ink); border-radius: 16px; padding: 20px 16px; box-shadow: var(--shadow); font-size: 0.85rem; line-height: 1.45; }
 .report h1 { font-size: 1.25rem; margin: 0 0 4px; }
 .report h2 { font-size: 0.95rem; margin: 18px 0 8px; padding-bottom: 4px; border-bottom: 2px solid var(--paper-accent-soft); color: var(--paper-accent); }
 .report p { margin: 0 0 6px; }

@@ -55,7 +55,7 @@ export default function Report({ onBack }) {
             {RANGES.map((m) => (
               <label key={m} className="chip-radio">
                 <input type="radio" name="months" value={m} checked={months === m} onChange={() => setMonths(m)} />
-                Últimos {m} meses
+                <span>Últimos {m} meses</span>
               </label>
             ))}
           </fieldset>
@@ -63,12 +63,12 @@ export default function Report({ onBack }) {
             <legend>Qué incluir además</legend>
             <label className="check">
               <input type="checkbox" checked={includeNotes} onChange={(e) => setIncludeNotes(e.target.checked)} aria-describedby="notes-help" />
-              Mis notas privadas
+              <span>Mis notas privadas</span>
             </label>
             <small id="notes-help" className="muted">Por defecto no van: son tuyas. Sumalas si querés comentarlas en la consulta.</small>
             <label className="check">
               <input type="checkbox" checked={includeSex} onChange={(e) => setIncludeSex(e.target.checked)} aria-describedby="sex-help" />
-              Relaciones sexuales
+              <span>Relaciones sexuales</span>
             </label>
             <small id="sex-help" className="muted">Puede servir si buscás un embarazo o usás un método anticonceptivo.</small>
           </fieldset>

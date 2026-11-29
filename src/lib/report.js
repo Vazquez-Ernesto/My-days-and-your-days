@@ -85,7 +85,7 @@ export function buildReport(state, today, { months = 6, includeNotes = false, in
 export function reportCsv(state, today, opts = {}) {
   const r = buildReport(state, today, opts);
   const logs = state.logs ?? {};
-  const dates = [...new Set([...state.periodDays, ...Object.keys(logs)])].filter((d) => d >= r.from && d <= today).sort();
+  const dates = [...new Set([...state.periodDays, ...Object.keys(logs)])].filter((d) => d >= r.from && d <= today).sort((a, b) => a.localeCompare(b));
   const esc = (v) => `"${String(v ?? '').replaceAll('"', '""')}"`;
   const header = ['fecha', 'periodo', 'flujo', 'animo', 'sintomas', 'pildora', 'temperatura', 'peso'];
   if (opts.includeSex) header.push('relaciones');
