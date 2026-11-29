@@ -1,4 +1,5 @@
 import { useStore } from '../state/store.jsx';
+import SyncNotice from '../components/SyncNotice.jsx';
 import CycleRing from '../components/CycleRing.jsx';
 import CycleTimeline from '../components/CycleTimeline.jsx';
 import ReminderBanners from '../components/ReminderBanner.jsx';
@@ -48,7 +49,7 @@ export function Greeting({ name, today }) {
   );
 }
 
-export default function Home({ onUpgrade, onSettings, onQuiz, onLog }) {
+export default function Home({ onUpgrade, onSettings, onQuiz, onLog, syncError }) {
   const { state, summary, predictions, periods, today, averages, setPeriodDays } = useStore();
 
   const periodStarted = () => setPeriodDays(startPeriod(state.periodDays, today, averages.periodLength));
@@ -80,6 +81,8 @@ export default function Home({ onUpgrade, onSettings, onQuiz, onLog }) {
   return (
     <section className="screen">
       <Header title={<Greeting name={name} today={today} />} onSettings={onSettings} />
+
+      {state.cloud.status === 'active' && <SyncNotice error={syncError} />}
 
       <ReminderBanners />
 
