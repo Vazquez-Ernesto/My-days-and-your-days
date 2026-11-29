@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { useModalDialog } from '../lib/useModalDialog.js';
 import QRCode from 'qrcode';
 import { useStore } from '../state/store.jsx';
 import { inviteLink } from '../lib/partner.js';
@@ -57,12 +58,13 @@ export default function InviteSheet({ onClose }) {
   };
   const share = () => navigator.share?.({ title: 'My Days', text: 'Vinculate conmigo en My Days 💞', url: link }).catch(() => {});
 
+  const ref = useModalDialog(onClose);
+
   return (
-    <div className="sheet-backdrop" onClick={onClose}>
-      <div className="sheet invite" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Invitar a mi pareja">
-        <div className="sheet__handle" />
+    <dialog ref={ref} className="sheet invite" aria-labelledby="invite-title">
+        <div className="sheet__handle" aria-hidden="true" />
         <Mascot mood="love" size={72} className="center-block" />
-        <h2>Invitar a mi pareja</h2>
+        <h2 id="invite-title">Invitar a mi pareja</h2>
 
         {c.status === 'active' ? (
           <p className="notice notice--ok" role="status">¡Ya están vinculados! 💞 Tu pareja ve lo que compartís.</p>
@@ -98,9 +100,8 @@ export default function InviteSheet({ onClose }) {
             <p className="muted small center">🔒 El link incluye la clave de cifrado: compartilo solo con tu pareja.</p>
           </>
         )}
-        <button className="btn btn--soft btn--block" onClick={onClose}>Cerrar</button>
-      </div>
-    </div>
+        <form method="dialog"><button type="submit" className="btn btn--soft btn--block">Cerrar</button></form>
+    </dialog>
   );
 }
 

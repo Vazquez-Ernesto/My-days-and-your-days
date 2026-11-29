@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useModalDialog } from '../lib/useModalDialog.js';
 import { useStore, EMPTY_LOG } from '../state/store.jsx';
 import { formatLong } from '../lib/dates.js';
 
@@ -57,11 +58,15 @@ export default function DayLogSheet({ date, onClose }) {
   });
   const save = () => { saveLog(date, log); onClose(); };
 
+  const ref = useModalDialog(onClose);
+
   return (
-    <div className="sheet-backdrop" onClick={onClose}>
-      <div className="sheet" onClick={(e) => e.stopPropagation()} role="dialog" aria-label={`Registro del ${formatLong(date)}`}>
-        <div className="sheet__handle" />
-        <h2>{formatLong(date)}</h2>
+    <dialog ref={ref} className="sheet" aria-labelledby="log-title">
+        <div className="sheet__head">
+          <div className="sheet__handle" aria-hidden="true" />
+          <h2 id="log-title">{formatLong(date)}</h2>
+          <form method="dialog"><button type="submit" className="icon-btn" aria-label="Cerrar">✕</button></form>
+        </div>
 
         <label className="switch-row">
           <span>Tengo el período este día</span>
@@ -144,7 +149,6 @@ export default function DayLogSheet({ date, onClose }) {
         </section>
 
         <button className="btn btn--primary btn--block" onClick={save}>Guardar</button>
-      </div>
-    </div>
+    </dialog>
   );
 }
