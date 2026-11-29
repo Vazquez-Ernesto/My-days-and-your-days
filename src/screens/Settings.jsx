@@ -6,6 +6,7 @@ import { formatLong, todayISO } from '../lib/dates.js';
 import { PremiumGate, PremiumBadge } from '../components/Premium.jsx';
 import Header from '../components/Header.jsx';
 import Report from './Report.jsx';
+import Backup from './Backup.jsx';
 import PartnerShareCard from '../components/PartnerShareCard.jsx';
 import ProfileCard from '../components/ProfileCard.jsx';
 import { PLANS } from '../state/plans.js';
@@ -40,8 +41,10 @@ export default function Settings({ onUpgrade, onBack, onInvite, onPreview }) {
   const [pinDraft, setPinDraft] = useState('');
   const [confirmReset, setConfirmReset] = useState(false);
   const [showReport, setShowReport] = useState(false);
+  const [showBackup, setShowBackup] = useState(false);
 
   if (showReport) return <Report onBack={() => setShowReport(false)} />;
+  if (showBackup) return <Backup onBack={() => setShowBackup(false)} />;
 
   return (
     <section className="screen">
@@ -113,7 +116,8 @@ export default function Settings({ onUpgrade, onBack, onInvite, onPreview }) {
 
       <div className="card">
         <h3>Datos</h3>
-        <p className="muted small">Todo se guarda solo en este dispositivo. No hay cuentas ni servidores.</p>
+        <p className="muted small">Tus registros se guardan en este teléfono. Con tu pareja se comparte solo lo que elegís, cifrado.</p>
+        <button type="button" className="btn btn--soft btn--small" onClick={() => setShowBackup(true)}>Copia de seguridad</button>
         {confirmReset ? (
           <div className="confirm">
             <p><strong>¿Borrar todos tus datos?</strong> No se puede deshacer.</p>
