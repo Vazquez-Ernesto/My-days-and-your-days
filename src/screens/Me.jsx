@@ -1,10 +1,10 @@
-import { useMemo, useState } from 'react';
+import { lazy, Suspense, useMemo, useState } from 'react';
 import { useStore } from '../state/store.jsx';
 import Header from '../components/Header.jsx';
 import Icon from '../components/Icons.jsx';
 import { PremiumGate } from '../components/Premium.jsx';
 import Mascot from '../components/Mascot.jsx';
-import Stats from './Stats.jsx';
+const Stats = lazy(() => import('./Stats.jsx'));
 import { SYMPTOM_EMOJI, MOODS, FLOWS, SEX } from '../components/DayLogSheet.jsx';
 import { cycleLengths, cycleDayOf, phaseOfDay, symptomCounts, symptomPattern } from '../lib/cycle.js';
 import { addDays, formatShort, formatLong, diffDays } from '../lib/dates.js';
@@ -91,7 +91,7 @@ export default function Me({ onUpgrade, onSettings, onLog }) {
   const weights = entries.filter(([, l]) => l.weight).map(([d, l]) => [d, l.weight]);
   const temps = entries.filter(([, l]) => l.temp).map(([d, l]) => [d, l.temp]);
 
-  if (showStats) return <Stats onBack={() => setShowStats(false)} onUpgrade={onUpgrade} />;
+  if (showStats) return <Suspense fallback={null}><Stats onBack={() => setShowStats(false)} onUpgrade={onUpgrade} /></Suspense>;
 
   return (
     <section className="screen">

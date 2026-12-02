@@ -62,3 +62,26 @@ test('al abrir la app se limpia el globito del ícono', async ({ page }) => {
   await new App(page).goto();
   await expect.poll(() => page.evaluate(() => window.__badgeCleared)).toBeGreaterThan(0);
 });
+
+test('sin internet se abren hasta las pantallas que nunca se habían abierto (el JS dividido está guardado)', async ({ page, context }) => {
+  await freezeDate(page);
+  await seed(page, { plan: 'premium' });
+  const app = new App(page);
+  await app.goto();
+  await page.evaluate(() => navigator.serviceWorker.ready);
+  await expect.poll(() => page.evaluate(async () => {
+    const keys = await caches.keys();
+    const c = await caches.open(keys[0]);
+    return (await c.keys()).filter((r) => r.url.includes('/assets/') && r.url.endsWith('.js')).length;
+  })).toBeGreaterThan(10); // todos los pedazos de JS, no solo el inicial
+
+  await context.setOffline(true);
+  await page.reload();
+  await app.openTab('Yo');
+  await page.getByRole('button', { name: /Estadísticas/ }).click();
+  await expect(page.getByRole('heading', { name: 'Estadísticas' })).toBeVisible();
+  await app.openTab('Hoy');
+  await app.openSettings();
+  await page.getByRole('button', { name: 'Copia de seguridad' }).click();
+  await expect(page.getByRole('heading', { name: 'Copia de seguridad' })).toBeVisible();
+});

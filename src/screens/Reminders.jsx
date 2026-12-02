@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useStore } from '../state/store.jsx';
 import Header from '../components/Header.jsx';
 import Icon from '../components/Icons.jsx';
-import { Stepper } from './Onboarding.jsx';
+import { Stepper } from '../components/Stepper.jsx';
 import Toggle from '../components/Toggle.jsx';
 import PushCard from '../components/PushCard.jsx';
 import { permission, requestPermission } from '../lib/notifications.js';

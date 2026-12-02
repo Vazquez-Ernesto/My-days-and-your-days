@@ -1,12 +1,12 @@
-import { useState } from 'react';
+import { lazy, Suspense, useState } from 'react';
 import { useStore } from '../state/store.jsx';
-import { Stepper } from './Onboarding.jsx';
+import { Stepper } from '../components/Stepper.jsx';
 import { billingSummary } from '../lib/billing.js';
 import { formatLong, todayISO } from '../lib/dates.js';
 import { PremiumGate, PremiumBadge } from '../components/Premium.jsx';
 import Header from '../components/Header.jsx';
-import Report from './Report.jsx';
-import Backup from './Backup.jsx';
+const Report = lazy(() => import('./Report.jsx'));
+const Backup = lazy(() => import('./Backup.jsx'));
 import PartnerShareCard from '../components/PartnerShareCard.jsx';
 import ProfileCard from '../components/ProfileCard.jsx';
 import { PLANS } from '../state/plans.js';
@@ -43,8 +43,8 @@ export default function Settings({ onUpgrade, onBack, onInvite, onPreview }) {
   const [showReport, setShowReport] = useState(false);
   const [showBackup, setShowBackup] = useState(false);
 
-  if (showReport) return <Report onBack={() => setShowReport(false)} />;
-  if (showBackup) return <Backup onBack={() => setShowBackup(false)} />;
+  if (showReport) return <Suspense fallback={null}><Report onBack={() => setShowReport(false)} /></Suspense>;
+  if (showBackup) return <Suspense fallback={null}><Backup onBack={() => setShowBackup(false)} /></Suspense>;
 
   return (
     <section className="screen">
