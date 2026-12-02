@@ -21,11 +21,19 @@ public class PushService {
     static final Duration MAX_AHEAD = Duration.ofDays(15);
     static final Duration MAX_LATE = Duration.ofHours(3);   // si el servidor estuvo dormido más que esto, el aviso ya no sirve
     static final int MAX_INLINE_CIPHERTEXT = 3000;          // las notificaciones admiten ~4 KB
+    /** Aunque no haya nada programado, revisamos la base cada tanto por las dudas. */
+    static final Duration MAX_SLEEP = Duration.ofHours(6);
 
     private final PushSubscriptionRepository subscriptions;
     private final ScheduledPushRepository scheduled;
     private final PushSender sender;
     private final Clock clock;
+    /**
+     * Cuándo toca el próximo aviso (null = no sabemos todavía). Lo guardamos en memoria para NO consultar
+     * la base cada 30 segundos: así la base (Neon, plan gratis) puede apagarse sola cuando nadie usa la app
+     * y no se gastan sus horas de cómputo del mes.
+     */
+    private volatile Instant nextDue = null;
 
     public PushService(PushSubscriptionRepository subscriptions, ScheduledPushRepository scheduled, PushSender sender, Clock clock) {
         this.subscriptions = subscriptions;
@@ -72,15 +80,35 @@ public class PushService {
         for (Item i : items) {
             if (i.sendAt().isBefore(now.minus(Duration.ofMinutes(5))) || i.sendAt().isAfter(now.plus(MAX_AHEAD))) continue;
             scheduled.save(new ScheduledPush(UUID.randomUUID(), deviceId, i.sendAt(), i.ciphertext(), i.iv()));
+            wakeAt(i.sendAt());
             saved++;
         }
         return saved;
     }
 
-    /** Lo llama el programador cada 30 s: envía los recordatorios que ya llegaron a su hora. */
+    /** Adelanta el próximo chequeo si llega un aviso antes del que teníamos anotado. */
+    private void wakeAt(Instant at) {
+        Instant current = nextDue;
+        if (current != null && at.isBefore(current)) nextDue = at;
+    }
+
+    /**
+     * Lo llama el programador cada 30 s: envía los recordatorios que ya llegaron a su hora.
+     * Si todavía no es la hora del próximo, vuelve sin tocar la base.
+     */
     @Transactional
     public int sendDue() {
         Instant now = Instant.now(clock);
+        Instant next = nextDue;
+        if (next != null && now.isBefore(next)) return 0;
+        int sent = sendDueNow(now);
+        Instant cap = now.plus(MAX_SLEEP);
+        nextDue = scheduled.findFirstByOrderBySendAtAsc().map(ScheduledPush::getSendAt)
+                .filter(at -> at.isBefore(cap)).orElse(cap);
+        return sent;
+    }
+
+    private int sendDueNow(Instant now) {
         List<ScheduledPush> due = scheduled.findBySendAtLessThanEqualOrderBySendAtAsc(now, Limit.of(200));
         int sent = 0;
         for (ScheduledPush p : due) {

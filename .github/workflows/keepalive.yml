@@ -19,7 +19,8 @@ jobs:
     steps:
       - name: Despertar mydays-server
         run: |
-          URL=https://mydays-server.onrender.com/actuator/health
+          # liveness: no consulta la base de datos, así Neon puede apagarse cuando nadie usa la app
+          URL=https://mydays-server.onrender.com/actuator/health/liveness
           for i in 1 2 3; do
             # Render suspendido: no tiene sentido reintentar. Avisamos UNA vez por día (en la primera
             # corrida de la mañana, que falla y manda mail); el resto del día solo deja una advertencia.
