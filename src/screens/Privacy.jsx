@@ -40,8 +40,8 @@ export default function Privacy({ onBack }) {
 
       <div className="legal stack">
         <Section title="Qué datos guarda la app" open>
-          <p>Tus períodos, registros diarios (flujo, síntomas, ánimo, relaciones, peso, temperatura, píldora), notas y ajustes se guardan
-            <strong> solo en este teléfono</strong>. No salen de él salvo que vos lo decidas (modo pareja o copia de seguridad).</p>
+          <p>Tus períodos, registros diarios (flujo, síntomas, ánimo, relaciones, peso, temperatura, píldora), notas y ajustes se guardan{' '}
+            <strong>solo en este teléfono</strong>. No salen de él salvo que vos lo decidas (modo pareja o copia de seguridad).</p>
           <p>No usamos herramientas de analítica, rastreadores ni publicidad de terceros.</p>
         </Section>
 
