@@ -37,13 +37,19 @@ self.addEventListener('fetch', (event) => {
   // JS, CSS, imágenes: primero caché (los nombres llevan hash, nunca cambian).
   // ignoreVary: el servidor responde "Vary: Origin" y los scripts de módulo se piden CON Origin, mientras que
   // lo guardado al instalar se pidió sin él; sin esto, sin internet no encontraba ni el JS (pantalla en blanco).
-  event.respondWith(
-    caches.match(request, { ignoreVary: true }).then((cached) => cached || fetch(request).then((res) => {
-      if (res.ok) { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(request, copy)); }
-      return res;
-    })),
-  );
+  event.respondWith(cacheFirst(request));
 });
+
+async function cacheFirst(request) {
+  const cached = await caches.match(request, { ignoreVary: true });
+  if (cached) return cached;
+  const res = await fetch(request);
+  if (res.ok) {
+    const cache = await caches.open(CACHE);
+    await cache.put(request, res.clone());
+  }
+  return res;
+}
 
 // Al tocar una notificación, abrimos (o enfocamos) la app.
 // Qué abre cada notificación (misma regla que actionForTag en src/lib/deepLinks.js)
