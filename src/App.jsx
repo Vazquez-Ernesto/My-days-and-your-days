@@ -1,25 +1,31 @@
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { useStore } from './state/store.jsx';
-import Onboarding from './screens/Onboarding.jsx';
 import Home from './screens/Home.jsx';
 import CalendarScreen from './screens/CalendarScreen.jsx';
-import Me from './screens/Me.jsx';
-import Reminders from './screens/Reminders.jsx';
-import Settings from './screens/Settings.jsx';
-import Plans from './screens/Plans.jsx';
 import PinLock from './screens/PinLock.jsx';
 import DayLogSheet from './components/DayLogSheet.jsx';
-import InviteSheet from './components/InviteSheet.jsx';
-import PartnerHome from './screens/partner/PartnerHome.jsx';
-import PartnerCalendar from './screens/partner/PartnerCalendar.jsx';
-import PartnerReminders from './screens/partner/PartnerReminders.jsx';
-import PartnerSettings from './screens/partner/PartnerSettings.jsx';
+
+// Lo que no hace falta al abrir se descarga recién cuando se usa (guía `performance`: code-splitting).
+// El service worker igual guarda todo al instalarse, así que también anda sin internet.
+const Onboarding = lazy(() => import('./screens/Onboarding.jsx'));
+const Me = lazy(() => import('./screens/Me.jsx'));
+const Reminders = lazy(() => import('./screens/Reminders.jsx'));
+const Settings = lazy(() => import('./screens/Settings.jsx'));
+const Plans = lazy(() => import('./screens/Plans.jsx'));
+const InviteSheet = lazy(() => import('./components/InviteSheet.jsx'));
+const Quiz = lazy(() => import('./screens/Quiz.jsx'));
+const PartnerHome = lazy(() => import('./screens/partner/PartnerHome.jsx'));
+const PartnerCalendar = lazy(() => import('./screens/partner/PartnerCalendar.jsx'));
+const PartnerReminders = lazy(() => import('./screens/partner/PartnerReminders.jsx'));
+const PartnerSettings = lazy(() => import('./screens/partner/PartnerSettings.jsx'));
+
+/** Mientras baja una pantalla (en general, instantáneo: ya está en el teléfono). */
+const Loading = () => <div className="screen" aria-busy="true" />;
 import { buildSnapshot } from './lib/partner.js';
 import { useCloudSync } from './lib/useCloudSync.js';
 import { useBilling } from './lib/useBilling.js';
 import { isReturnFromCheckout } from './lib/billing.js';
 import { readAction, clearAction, clearBadge } from './lib/deepLinks.js';
-import Quiz from './screens/Quiz.jsx';
 import Icon from './components/Icons.jsx';
 import { permission, showNotification } from './lib/notifications.js';
 import { isTimeReached } from './lib/reminders.js';
@@ -104,7 +110,7 @@ export default function App() {
     return () => document.removeEventListener('visibilitychange', onVisible);
   }, []);
 
-  if (!state.onboarded) return <div className="app"><Onboarding /></div>;
+  if (!state.onboarded) return <div className="app"><Suspense fallback={<Loading />}><Onboarding /></Suspense></div>;
   if (state.settings.pin && can('pinLock') && !unlocked) {
     return <div className="app"><PinLock pin={state.settings.pin} onUnlock={() => setUnlocked(true)} /></div>;
   }
@@ -134,7 +140,7 @@ export default function App() {
 
   return (
     <div className="app">
-      <main className="app__main" key={`${tab}-${showSettings}-${showPreview}-${showQuiz}`}>{content}</main>
+      <main className="app__main" key={`${tab}-${showSettings}-${showPreview}-${showQuiz}`}><Suspense fallback={<Loading />}>{content}</Suspense></main>
       <nav className="tabbar" aria-label="Navegación principal">
         {tabs.map((t) => (
           <button key={t.id}
@@ -153,8 +159,10 @@ export default function App() {
         ))}
       </nav>
       {logDate && <DayLogSheet key={logDate} date={logDate} onClose={() => setLogDate(null)} />}
-      {showPlans && <Plans onClose={() => setShowPlans(false)} returning={billing.returning} onRefresh={billing.refresh} />}
-      {showInvite && <InviteSheet onClose={() => setShowInvite(false)} />}
+      <Suspense fallback={null}>
+        {showPlans && <Plans onClose={() => setShowPlans(false)} returning={billing.returning} onRefresh={billing.refresh} />}
+        {showInvite && <InviteSheet onClose={() => setShowInvite(false)} />}
+      </Suspense>
     </div>
   );
 }

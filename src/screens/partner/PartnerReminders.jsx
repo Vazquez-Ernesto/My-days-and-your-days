@@ -3,7 +3,7 @@ import { useStore } from '../../state/store.jsx';
 import Header from '../../components/Header.jsx';
 import Toggle from '../../components/Toggle.jsx';
 import PushCard from '../../components/PushCard.jsx';
-import { Stepper } from '../Onboarding.jsx';
+import { Stepper } from '../../components/Stepper.jsx';
 import { PERMISSION_TEXT } from '../Reminders.jsx';
 import { permission, requestPermission } from '../../lib/notifications.js';
 
