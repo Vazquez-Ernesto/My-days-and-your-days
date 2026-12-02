@@ -16,7 +16,13 @@ jobs:
         with:
           node-version: 22
           cache: npm
-      - run: npm ci
+      - name: Instalar dependencias (con reintentos si se corta la red)
+        run: |
+          for i in 1 2 3 4; do
+            npm ci --fetch-retries=5 --fetch-retry-mintimeout=20000 && exit 0
+            echo "::warning::npm ci falló (intento $i), reintento en $((i * 20)) s"; sleep $((i * 20))
+          done
+          exit 1
       - name: Tests unitarios
         run: npm test
       # Los tests E2E del modo pareja levantan el servidor Java real

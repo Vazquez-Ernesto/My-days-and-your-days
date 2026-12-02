@@ -76,6 +76,17 @@ for (const theme of ['light', 'dark']) {
       await audit(page, 'Copia de seguridad');
     });
 
+    test('privacidad y términos (todas las secciones abiertas)', async ({ page }) => {
+      await seed(page, { settings: { theme } });
+      const app = new App(page);
+      await app.goto();
+      await app.openSettings();
+      await page.getByRole('button', { name: 'Privacidad y términos' }).click();
+      const closed = page.locator('details.legal-section:not([open]) summary');
+      while (await closed.count()) await closed.first().click();
+      await audit(page, 'Privacidad');
+    });
+
     test('planes (gratis)', async ({ page }) => {
       await seed(page, { settings: { theme } });
       const app = new App(page);

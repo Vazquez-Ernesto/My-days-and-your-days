@@ -56,6 +56,7 @@ export function createApi(baseUrl = API_URL, fetchImpl = (...args) => fetch(...a
 
   return {
     registerDevice: () => request('/api/devices', { method: 'POST' }),
+    deleteEverything: (token) => request('/api/devices/me', { method: 'DELETE', token }),
     createInvite: (token) => request('/api/pairs', { method: 'POST', token }),
     join: (token, code) => request('/api/pairs/join', { method: 'POST', token, body: { code } }),
     myPair: (token) => request('/api/pairs/me', { token }),

@@ -341,4 +341,31 @@ test.describe('modo pareja real (ella ↔ servidor ↔ él)', () => {
     await expect(her.locator(`[data-date="${today}"] .cal__marks`)).toContainText('💗');
     await expect(her.locator('.day-note-received')).toContainText('“Pensando en vos 💗”');
   });
+
+  test('borrar todo: se borra también del servidor y él se entera', async ({ browser }) => {
+    const { her, him, herApp, himApp } = await openPhones(browser);
+    const link = await createInvite(her, herApp);
+    await joinWith(him, himApp, link);
+    await expect(him.getByText('¡Listo, ya están vinculados! 💞')).toBeVisible();
+    await her.reload();
+    await herApp.openSettings();
+    await expect(her.getByText('Vinculada ✓')).toBeVisible();
+
+    // sin conexión: no borra nada y ofrece borrar solo el teléfono
+    await her.context().setOffline(true);
+    await her.getByRole('button', { name: 'Borrar todo' }).click();
+    await expect(her.getByText(/se desvinculan/)).toBeVisible();
+    await her.getByRole('button', { name: 'Sí, borrar todo' }).click();
+    await expect(her.getByRole('alert')).toContainText('No borramos nada todavía');
+    await expect(her.getByRole('button', { name: 'Borrar solo este teléfono' })).toBeVisible();
+    await her.context().setOffline(false);
+
+    const deleted = her.waitForResponse((r) => r.url().endsWith('/api/devices/me') && r.request().method() === 'DELETE');
+    await her.getByRole('button', { name: 'Sí, borrar todo' }).click();
+    expect((await deleted).status()).toBe(204);
+    await expect(her.getByRole('heading', { name: 'Te damos la bienvenida a My Days' })).toBeVisible();
+
+    await him.getByRole('button', { name: 'Actualizar' }).click();
+    await expect(him.getByRole('heading', { name: 'Ya no estás vinculado' })).toBeVisible();
+  });
 });

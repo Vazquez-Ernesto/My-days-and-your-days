@@ -5,6 +5,7 @@ import { api, errorText, ApiError } from '../lib/api.js';
 import { API_URL } from '../lib/config.js';
 import { formatLong, todayISO } from '../lib/dates.js';
 import { formatArs, formatUsd, yearlySaving, billingSummary, safeCheckoutUrl } from '../lib/billing.js';
+import { SubscriptionTerms } from './Privacy.jsx';
 import Mascot from '../components/Mascot.jsx';
 
 const LOCAL_PRICES = {
@@ -120,6 +121,10 @@ function Offer({ prices, onDemo }) {
           ? <>Pagás con Mercado Pago (tarjeta, débito o saldo). {trial ? `No se cobra nada durante los ${trial} días de prueba. ` : ''}Cancelá cuando quieras desde Ajustes.</>
           : <>Demo: los pagos todavía no están habilitados y no se realiza ningún cobro.</>}
       </p>
+      <details className="plan-terms">
+        <summary>Condiciones de la suscripción</summary>
+        <SubscriptionTerms />
+      </details>
     </form>
   );
 }
