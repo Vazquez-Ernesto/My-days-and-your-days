@@ -25,6 +25,16 @@ management:
     web:
       exposure:
         include: health
+  endpoint:
+    health:
+      probes:
+        enabled: true
+      group:
+        # /actuator/health/liveness: "¿el servidor está vivo?" SIN consultar la base. Lo usan el ping de
+        # GitHub y el chequeo de Render: si consultaran la base, Neon (plan gratis) nunca se apagaría
+        # y se acabarían sus horas de cómputo del mes.
+        liveness:
+          include: livenessState
 
 app:
   invite-ttl: PT24H        # las invitaciones vencen a las 24 horas (formato ISO-8601)

@@ -14,7 +14,7 @@ services:
     buildFilter:
       paths:
         - server/**
-    healthCheckPath: /actuator/health
+    healthCheckPath: /actuator/health/liveness   # no consulta la base (ver application.yml)
     envVars:
       - key: DATABASE_URL   # la URL DIRECTA de Neon (sin -pooler)
         sync: false         # Render la pide en el momento de crear el servicio
