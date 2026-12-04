@@ -1,0 +1,29 @@
+// "Borrar todo": primero el servidor (vínculo, lo compartido, avisos y suscripción), después el teléfono.
+import { api } from './api.js';
+
+/** Errores con los que conviene ofrecer "borrar solo en este teléfono" (no hay cómo llegar al servidor). */
+export const UNREACHABLE = ['NETWORK', 'SERVER_DOWN'];
+
+/**
+ * Borra del servidor todo lo de este teléfono. Si el token ya no sirve (401), no queda nada que borrar.
+ * Cualquier otro error se propaga: así NO se borra el teléfono y la persona puede reintentar.
+ */
+export async function deleteServerData(cloud, client = api) {
+  if (!cloud?.token) return;
+  try {
+    await client.deleteEverything(cloud.token);
+  } catch (e) {
+    if (e?.status !== 401) throw e;
+  }
+}
+
+/** Lo que queda en el navegador fuera del estado: la suscripción push y las claves en IndexedDB. */
+export async function forgetBrowserData() {
+  try {
+    const reg = await navigator.serviceWorker?.getRegistration();
+    await (await reg?.pushManager?.getSubscription())?.unsubscribe();
+  } catch { /* sin service worker o sin permiso: no hay nada que borrar */ }
+  try {
+    indexedDB.deleteDatabase('mydays');
+  } catch { /* navegador sin IndexedDB */ }
+}

@@ -99,6 +99,19 @@ public class BillingService {
     }
 
     /**
+     * Antes de borrar la cuenta: si hay una suscripción que todavía cobra, la cancela en Mercado Pago.
+     * Si Mercado Pago falla, la excepción corta el borrado (mejor reintentar que seguir cobrando).
+     */
+    @Transactional
+    public void cancelBeforeDeletion(UUID deviceId) {
+        subs.findFirstByDeviceIdOrderByCreatedAtDesc(deviceId)
+                .filter(s -> MercadoPago.AUTHORIZED.equals(s.getStatus()) || MercadoPago.PAUSED.equals(s.getStatus())
+                        || MercadoPago.PENDING.equals(s.getStatus()))
+                .filter(s -> s.getMpPreapprovalId() != null && props.enabled())
+                .ifPresent(s -> s.apply(mp.cancel(s.getMpPreapprovalId()), clock.instant()));
+    }
+
+    /**
      * Aviso de Mercado Pago (webhook): solo trae el id. Volvemos a pedir la suscripción a Mercado Pago
      * con nuestro token, así un aviso falso no puede activar nada.
      */

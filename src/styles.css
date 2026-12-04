@@ -111,6 +111,7 @@ p { margin: 4px 0; }
 .row { display: flex; gap: 10px; align-items: center; }
 .row > .btn { flex: 1; }
 .row--between { justify-content: space-between; }
+.row--wrap { flex-wrap: wrap; margin-bottom: 10px; }
 
 /* ===== Botones ===== */
 .btn {
@@ -943,3 +944,21 @@ h1, h2, .card__title { font-weight: 800; }
 .confirm-dialog h2 { margin: 0 0 8px; font-size: 1.15rem; }
 .confirm-dialog p { margin: 0 0 16px; text-wrap: pretty; }
 .confirm-dialog .row .btn { flex: 1; }
+
+/* Privacidad y términos: secciones con <details> nativo (la búsqueda del navegador encuentra el texto aunque estén cerradas) */
+.legal { gap: 10px; }
+.legal-section { border-radius: 20px; background: var(--surface); box-shadow: var(--shadow); }
+.legal-section summary { cursor: pointer; list-style: none; min-height: 48px; display: flex; align-items: center; justify-content: space-between;
+  gap: 10px; padding: 12px 16px; border-radius: 20px; }
+.legal-section summary::-webkit-details-marker { display: none; }
+.legal-section summary h2 { margin: 0; font-size: 1rem; }
+.legal-section summary::after { content: '▾'; color: var(--primary-ink); }
+.legal-section[open] summary::after { content: '▴'; }
+.legal-section summary:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.legal-section__body { padding: 0 16px 14px; font-size: 0.9rem; line-height: 1.5; }
+.legal-section__body p, .legal-section__body ul { margin: 0 0 8px; }
+.legal-section__body ul { padding-left: 1.2em; }
+.legal-section__body h3 { font-size: 0.95rem; margin: 12px 0 6px; }
+.plan-terms { font-size: 0.8rem; color: var(--muted); }
+.plan-terms summary { cursor: pointer; font-weight: 700; color: var(--primary-ink); min-height: 32px; display: flex; align-items: center; }
+.plan-terms ul { margin: 4px 0 0; padding-left: 1.2em; }
