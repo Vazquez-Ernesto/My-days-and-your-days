@@ -1,15 +1,20 @@
-import { useState } from 'react';
+import { lazy, Suspense, useState } from 'react';
 import { useStore } from '../../state/store.jsx';
 import Header from '../../components/Header.jsx';
 import { timeAgo } from '../../lib/partner.js';
 import { api } from '../../lib/api.js';
 import ProfileCard from '../../components/ProfileCard.jsx';
+import DeleteAll from '../../components/DeleteAll.jsx';
+
+const Privacy = lazy(() => import('../Privacy.jsx'));
 
 export default function PartnerSettings({ onBack }) {
   const { state, updateSettings, unlinkPartner, updatePartner } = useStore();
   const [busy, setBusy] = useState(false);
   const [confirm, setConfirm] = useState(false);
+  const [showPrivacy, setShowPrivacy] = useState(false);
   const snap = state.partner.snapshot;
+  if (showPrivacy) return <Suspense fallback={null}><Privacy onBack={() => setShowPrivacy(false)} /></Suspense>;
   return (
     <section className="screen">
       <Header title="Ajustes" onBack={onBack} />
@@ -44,7 +49,14 @@ export default function PartnerSettings({ onBack }) {
           ))}
         </div>
       </div>
-      <p className="muted small center">Los datos de {snap.name} viajan cifrados: ni el servidor puede leerlos.</p>
+      <div className="card">
+        <h3>Datos</h3>
+        <p className="muted small">Los datos de {snap.name} viajan cifrados: ni el servidor puede leerlos.</p>
+        <div className="row row--wrap">
+          <button type="button" className="btn btn--soft btn--small" onClick={() => setShowPrivacy(true)}>Privacidad y términos</button>
+        </div>
+        <DeleteAll serverNote={`También se borra del servidor tu vínculo con ${snap.name} y tus avisos.`} />
+      </div>
     </section>
   );
 }

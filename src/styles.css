@@ -588,6 +588,8 @@ textarea, .input {
 .timeline-list li:last-child { border-bottom: 0; }
 .timeline-list button { width: 100%; text-align: left; padding: 10px 0; display: grid; grid-template-columns: 60px 1fr; gap: 10px; align-items: baseline; }
 .confirm { display: flex; flex-direction: column; gap: 10px; padding: 12px; border-radius: 14px; background: color-mix(in oklab, var(--danger) 10%, transparent); }
+/* sobre el fondo rosado de la confirmación, el rojo no llega a 4,5:1: los botones llevan el fondo de la tarjeta */
+.confirm .btn--danger, .confirm .btn--soft { background: var(--surface); }
 :focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
 
 /* ===== v0.4: modo pareja ===== */

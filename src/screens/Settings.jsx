@@ -12,8 +12,7 @@ import PartnerShareCard from '../components/PartnerShareCard.jsx';
 import ProfileCard from '../components/ProfileCard.jsx';
 import { PLANS } from '../state/plans.js';
 import { useInstallPrompt, isStandalone, isIOS } from '../lib/install.js';
-import { deleteServerData, forgetBrowserData, UNREACHABLE } from '../lib/account.js';
-import { errorText } from '../lib/api.js';
+import DeleteAll from '../components/DeleteAll.jsx';
 
 function InstallCard() {
   const { available, install } = useInstallPrompt();
@@ -37,61 +36,6 @@ function InstallCard() {
   return null;
 }
 
-
-/**
- * Borrar todo: primero el servidor (si falla, el teléfono queda igual y se puede reintentar).
- * Sin conexión se ofrece borrar solo el teléfono, avisando qué queda en el servidor.
- */
-function DeleteAll() {
-  const { state, reset } = useStore();
-  const [confirm, setConfirm] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState(null);
-  const usesServer = Boolean(state.cloud?.token);
-
-  const wipeLocal = async () => {
-    await forgetBrowserData();
-    reset();
-  };
-
-  const wipe = async () => {
-    setBusy(true);
-    setError(null);
-    try {
-      await deleteServerData(state.cloud);
-      await wipeLocal();
-    } catch (e) {
-      setError(e);
-      setBusy(false);
-    }
-  };
-
-  if (!confirm) return <button type="button" className="btn btn--danger btn--small" onClick={() => setConfirm(true)}>Borrar todo</button>;
-  return (
-    <div className="confirm">
-      <p>
-        <strong>¿Borrar todos tus datos?</strong> No se puede deshacer.
-        {usesServer && ' También se borra del servidor lo que compartiste con tu pareja (se desvinculan), tus avisos y, si tenías Premium, se cancela la suscripción.'}
-      </p>
-      {error && (
-        <div className="notice notice--error" role="alert">
-          <p>{errorText(error)} No borramos nada todavía.</p>
-          {UNREACHABLE.includes(error.code) && (
-            <>
-              <p className="small">Si preferís, podés borrar solo este teléfono: lo del servidor queda cifrado (nadie lo puede leer) y
-                {state.cloud?.pairId ? ' tu pareja va a tener que desvincularse desde su teléfono.' : ' deja de usarse.'}</p>
-              <button type="button" className="btn btn--soft btn--small" onClick={wipeLocal}>Borrar solo este teléfono</button>
-            </>
-          )}
-        </div>
-      )}
-      <div className="row">
-        <button type="button" className="btn btn--soft btn--small" onClick={() => { setConfirm(false); setError(null); }}>Cancelar</button>
-        <button type="button" className="btn btn--danger btn--small" onClick={wipe} disabled={busy}>{busy ? 'Borrando…' : 'Sí, borrar todo'}</button>
-      </div>
-    </div>
-  );
-}
 
 export default function Settings({ onUpgrade, onBack, onInvite, onPreview }) {
   const { state, updateSettings } = useStore();
@@ -180,7 +124,7 @@ export default function Settings({ onUpgrade, onBack, onInvite, onPreview }) {
           <button type="button" className="btn btn--soft btn--small" onClick={() => setShowBackup(true)}>Copia de seguridad</button>
           <button type="button" className="btn btn--soft btn--small" onClick={() => setShowPrivacy(true)}>Privacidad y términos</button>
         </div>
-        <DeleteAll />
+        <DeleteAll serverNote="También se borra del servidor lo que compartiste con tu pareja (se desvinculan), tus avisos y, si tenías Premium, se cancela la suscripción." />
       </div>
     </section>
   );
