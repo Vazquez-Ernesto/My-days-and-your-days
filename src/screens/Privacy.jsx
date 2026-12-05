@@ -1,6 +1,6 @@
 import Header from '../components/Header.jsx';
 
-export const LEGAL_UPDATED = '2 de diciembre de 2026';
+export const LEGAL_UPDATED = '4 de diciembre de 2026';
 
 /** Condiciones de Premium: se muestran acá y en la pantalla de planes, antes de pagar. */
 export function SubscriptionTerms() {
@@ -49,7 +49,8 @@ export default function Privacy({ onBack }) {
           <p>Compartís solo lo que elegís en «Qué ve tu pareja». Eso se cifra en tu teléfono (AES-GCM de 256 bits) con una clave que
             tienen únicamente los dos teléfonos vinculados: el servidor guarda datos cifrados que no puede leer.</p>
           <p>Tu nota privada y la píldora nunca se comparten. Si no compartís la fertilidad, tu pareja no ve nada sobre ella.</p>
-          <p>Al desvincular, se borra del servidor todo lo que compartieron.</p>
+          <p>Los mensajes (respuestas, notas, momentos y el cuestionario) se borran solos del servidor a los 90 días: cada teléfono ya los guardó.
+            Al desvincular, se borra del servidor todo lo que compartieron.</p>
         </Section>
 
         <Section title="Notificaciones">

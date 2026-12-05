@@ -17,6 +17,11 @@ import org.springframework.transaction.annotation.Transactional;
 public class SyncService {
     static final int MAX_MESSAGE_LENGTH = 8_000;
     static final int MESSAGES_PAGE = 100;
+    /**
+     * Cada teléfono baja los mensajes una sola vez y los guarda: no hace falta tenerlos acá para siempre
+     * (minimización de datos). 90 días alcanzan aunque alguien no abra la app por un buen tiempo.
+     */
+    static final java.time.Duration MESSAGE_RETENTION = java.time.Duration.ofDays(90);
 
     private final PairService pairs;
     private final SnapshotRepository snapshots;
@@ -64,7 +69,10 @@ public class SyncService {
         if (body.ciphertext().length() > MAX_MESSAGE_LENGTH) {
             throw new ApiException(org.springframework.http.HttpStatus.PAYLOAD_TOO_LARGE, "MESSAGE_TOO_LARGE", "El mensaje es demasiado grande");
         }
-        Message m = messages.save(new Message(UUID.randomUUID(), pairId, deviceId, body.ciphertext(), body.iv(), Instant.now(clock)));
+        Instant now = Instant.now(clock);
+        // limpiamos al escribir (ya estamos usando la base): no hace falta una tarea programada que despierte a Neon
+        messages.deleteOld(pairId, now.minus(MESSAGE_RETENTION));
+        Message m = messages.save(new Message(UUID.randomUUID(), pairId, deviceId, body.ciphertext(), body.iv(), now));
         UUID recipient = pair.isOwner(deviceId) ? pair.getPartnerDeviceId() : pair.getOwnerDeviceId();
         events.publishEvent(new PushEvents.MessagePosted(recipient, body.ciphertext(), body.iv())); // → notificación al otro
         return MessageView.of(m, deviceId);

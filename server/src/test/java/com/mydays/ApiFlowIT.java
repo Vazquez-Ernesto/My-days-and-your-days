@@ -173,6 +173,23 @@ class ApiFlowIT {
     }
 
     @Test
+    void losMensajesDeMasDe90DiasSeBorranDelServidor() throws Exception {
+        String pairId = vincular();
+        String base = "/api/pairs/" + pairId + "/messages";
+        mvc.perform(as(ella, post(base)).content(SNAPSHOT)).andExpect(status().isCreated());
+        clock.advance(Duration.ofDays(89));
+        mvc.perform(as(el, post(base)).content(SNAPSHOT)).andExpect(status().isCreated());
+        mvc.perform(as(ella, get(base))).andExpect(jsonPath("$", hasSize(2))); // a los 89 días sigue
+
+        clock.advance(Duration.ofDays(2)); // el primero ya tiene 91 días; se limpia al mandar uno nuevo
+        mvc.perform(as(ella, post(base)).content(SNAPSHOT)).andExpect(status().isCreated());
+        mvc.perform(as(el, get(base)))
+                .andExpect(jsonPath("$", hasSize(2)))
+                .andExpect(jsonPath("$[0].fromMe").value(true))   // el de él (89 días antes) sigue
+                .andExpect(jsonPath("$[1].fromMe").value(false)); // y el nuevo de ella
+    }
+
+    @Test
     void noSePuedenMandarMensajesAntesDeQueElAcepte() throws Exception {
         String pairId = JsonPath.read(json(as(ella, post("/api/pairs"))), "$.pairId");
         mvc.perform(as(ella, post("/api/pairs/" + pairId + "/messages")).content(SNAPSHOT))
