@@ -63,6 +63,9 @@ for (const theme of ['light', 'dark']) {
       await app.openTab('Hoy');
       await app.openSettings();
       await audit(page, 'Ajustes');
+      await page.getByRole('button', { name: 'Borrar todo' }).click();
+      await audit(page, 'Ajustes (confirmar borrar todo)');
+      await page.getByRole('button', { name: 'Cancelar' }).click();
       await page.getByRole('button', { name: /Informe para tu médica\/o/ }).click();
       await audit(page, 'Informe');
     });
@@ -118,6 +121,9 @@ for (const theme of ['light', 'dark']) {
       await audit(page, 'Calendario (él)');
       await app.openTab('Avisos');
       await audit(page, 'Avisos (él)');
+      await app.openSettings();
+      await page.getByRole('button', { name: 'Borrar todo' }).click();
+      await audit(page, 'Ajustes (él)');
     });
   });
 }
