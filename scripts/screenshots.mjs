@@ -53,9 +53,11 @@ async function shot(browser, name, state, theme, go) {
 }
 
 const browser = await chromium.launch();
-for (const theme of ['light', 'dark']) {
-  await shot(browser, 'hoy', herState(theme), theme);
-  await shot(browser, 'calendario', herState(theme), theme, (p) => p.getByRole('navigation').getByRole('button', { name: 'Calendario' }).click());
-  await shot(browser, 'pareja', partnerState(theme), theme);
-}
+const openCalendar = (p) => p.getByRole('navigation').getByRole('button', { name: 'Calendario' }).click();
+// cada captura usa su propio contexto: se pueden sacar todas en paralelo
+await Promise.all(['light', 'dark'].flatMap((theme) => [
+  shot(browser, 'hoy', herState(theme), theme),
+  shot(browser, 'calendario', herState(theme), theme, openCalendar),
+  shot(browser, 'pareja', partnerState(theme), theme),
+]));
 await browser.close();
