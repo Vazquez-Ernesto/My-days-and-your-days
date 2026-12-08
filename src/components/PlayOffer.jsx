@@ -35,7 +35,7 @@ export default function PlayOffer({ play }) {
   useEffect(() => {
     if (!play?.enabled) return undefined;
     let alive = true;
-    playService().then(async (s) => {
+    void playService().then(async (s) => {
       if (!alive) return;
       setService(s);
       if (s) setLabels(await playPrices(s, [play.monthly, play.yearly]).catch(() => ({})));
@@ -115,28 +115,26 @@ export default function PlayOffer({ play }) {
     }
   };
 
-  const option = (id, title, productId) => (
-    <label className="period" key={id}>
-      <input type="radio" name="play-period" value={id} checked={period === id} onChange={() => setPeriod(id)} />
-      <span className="period__body">
-        <strong>{title}</strong>
-        <span className="period__price">
-          {labels[productId] ?? '…'} <small>/ {id === 'YEARLY' ? 'año' : 'mes'}</small>
-        </span>
-      </span>
-    </label>
+  const price = (productId, per) => (
+    <span className="period__price">{labels[productId] ?? '…'} <small>/ {per}</small></span>
   );
 
   return (
     <form className="offer" onSubmit={(e) => { void buy(e); }} aria-labelledby="plans-title" aria-busy={service === undefined}>
       <fieldset className="periods">
         <legend>Elegí cómo pagar</legend>
-        {option('YEARLY', 'Anual', play.yearly)}
-        {option('MONTHLY', 'Mensual', play.monthly)}
+        <label className="period">
+          <input type="radio" name="play-period" value="YEARLY" checked={period === 'YEARLY'} onChange={() => setPeriod('YEARLY')} />
+          <span className="period__body"><strong>Anual</strong>{price(play.yearly, 'año')}</span>
+        </label>
+        <label className="period">
+          <input type="radio" name="play-period" value="MONTHLY" checked={period === 'MONTHLY'} onChange={() => setPeriod('MONTHLY')} />
+          <span className="period__body"><strong>Mensual</strong>{price(play.monthly, 'mes')}</span>
+        </label>
       </fieldset>
 
       {error && <p className="notice notice--error" role="alert" tabIndex={-1} ref={errorRef}>{playError(error)}</p>}
-      {notice && <p className="notice" role="status">{notice}</p>}
+      {notice && <output className="notice">{notice}</output>}
 
       <button type="submit" className="btn btn--primary btn--block" disabled={busy !== null || !service}>
         {busy === 'buy' ? 'Abriendo Google Play…' : 'Suscribirme'}
