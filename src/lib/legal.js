@@ -93,20 +93,27 @@ export function inlineParts(text) {
   return text.split('**').map((t, i) => ({ text: t, bold: i % 2 === 1 })).filter((p) => p.text);
 }
 
-const escape = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-const inlineHtml = (text) => inlineParts(text).map((p) => (p.bold ? `<strong>${escape(p.text)}</strong>` : escape(p.text))).join('');
+const escape = (s) => s.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
+const strong = (text) => `<strong>${escape(text)}</strong>`;
+const inlineHtml = (text) => inlineParts(text).map((p) => (p.bold ? strong(p.text) : escape(p.text))).join('');
+const listItem = (text) => `<li>${inlineHtml(text)}</li>`;
 
 /** HTML de un bloque (para la página pública). */
 export function blockHtml(b) {
   if (typeof b === 'string') return `<p>${inlineHtml(b)}</p>`;
-  if (b.list) return `<ul>${b.list.map((li) => `<li>${inlineHtml(li)}</li>`).join('')}</ul>`;
+  if (b.list) return `<ul>${b.list.map(listItem).join('')}</ul>`;
   if (b.h3) return `<h3>${escape(b.h3)}</h3>`;
   if (b.note) return `<p class="note">${inlineHtml(b.note)}</p>`;
   return '';
 }
 
+function sectionHtml(s) {
+  const body = s.blocks.map(blockHtml).join('');
+  return `<section id="${s.id}"><h2>${escape(s.title)}</h2>${body}</section>`;
+}
+
 /** Cuerpo de la página pública /privacidad/ (el resto de la página lo arma vite.config.js). */
 export function legalPageBody() {
-  const sections = LEGAL_SECTIONS.map((s) => `<section id="${s.id}"><h2>${escape(s.title)}</h2>${s.blocks.map(blockHtml).join('')}</section>`).join('\n');
+  const sections = LEGAL_SECTIONS.map(sectionHtml).join('\n');
   return `<p class="summary">${inlineHtml(LEGAL_SUMMARY)}</p>\n<p class="note">Última actualización: ${escape(LEGAL_UPDATED)}.</p>\n${sections}`;
 }
