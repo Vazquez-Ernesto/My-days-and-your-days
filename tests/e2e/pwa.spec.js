@@ -8,6 +8,12 @@ test('el manifest es válido para instalar la app', async ({ request }) => {
   expect(manifest).toMatchObject({ short_name: 'My Days', display: 'standalone', start_url: './' });
   expect(manifest.icons.map((i) => i.sizes)).toEqual(expect.arrayContaining(['192x192', '512x512']));
   for (const icon of manifest.icons) expect((await request.get(icon.src)).ok()).toBeTruthy();
+  // capturas: las usa Chrome en la ventana de instalación (y PWABuilder para Google Play)
+  expect(manifest.screenshots.length).toBeGreaterThanOrEqual(2);
+  for (const s of manifest.screenshots) {
+    expect(s.label).toBeTruthy();
+    expect((await request.get(s.src)).ok()).toBeTruthy();
+  }
 });
 
 test('funciona sin internet después de la primera visita', async ({ page, context }) => {

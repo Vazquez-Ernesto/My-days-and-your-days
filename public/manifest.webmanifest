@@ -1,7 +1,7 @@
 {
   "name": "My Days — Tu ciclo",
   "short_name": "My Days",
-  "description": "Seguimiento del ciclo menstrual, privado y simple.",
+  "description": "Seguí tu ciclo menstrual sin cuenta y sin que tus datos salgan del teléfono. Modo pareja cifrado de punta a punta.",
   "lang": "es",
   "start_url": "./",
   "scope": "./",
@@ -64,5 +64,29 @@
         }
       ]
     }
-  ]
+  ],
+  "screenshots": [
+    {
+      "src": "presentacion/img/hoy-claro.jpg",
+      "sizes": "1170x2532",
+      "type": "image/jpeg",
+      "form_factor": "narrow",
+      "label": "Inicio: días para tu período y fase del ciclo"
+    },
+    {
+      "src": "presentacion/img/calendario-claro.jpg",
+      "sizes": "1170x2532",
+      "type": "image/jpeg",
+      "form_factor": "narrow",
+      "label": "Calendario con período, días fértiles y registros"
+    },
+    {
+      "src": "presentacion/img/pareja-noche.jpg",
+      "sizes": "1170x2532",
+      "type": "image/jpeg",
+      "form_factor": "narrow",
+      "label": "Modo pareja, en el tema noche"
+    }
+  ],
+  "prefer_related_applications": false
 }

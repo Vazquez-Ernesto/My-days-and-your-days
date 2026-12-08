@@ -1,0 +1,122 @@
+# Publicar My Days en Google Play
+
+La app de Play es la **misma PWA** empaquetada como *Trusted Web Activity* (TWA): Android la abre
+con Chrome a pantalla completa, sin barra de dirección. No hay que mantener otro código: cada vez que
+se publica en GitHub Pages, la app de Play se actualiza sola.
+
+> Los requisitos y precios de Google cambian seguido. Lo que dice esta guía es de diciembre de 2026:
+> confirmalo en Play Console al hacerlo.
+
+## Lo que ya está listo en el repo
+
+| Qué | Dónde |
+|---|---|
+| Manifest con ícono, íconos *maskable*, atajos y capturas | `public/manifest.webmanifest` |
+| Funciona sin internet (requisito de calidad de las TWA) | `public/sw.js` |
+| Política de privacidad pública (Play exige el link) | `https://vazquez-ernesto.github.io/My-days-and-your-days/privacidad/` |
+| Capturas de 1080×1920 e imagen destacada de 1024×500 | `docs/google-play/` (se regeneran con `node scripts/screenshots.mjs`) |
+| La versión de Play **no ofrece Mercado Pago** | `src/lib/distribution.js` (ver "Cobros" abajo) |
+
+## Paso 0 — Antes de empezar
+
+1. **Cuenta de desarrollador** en [Play Console](https://play.google.com/console). Tiene un pago único de registro.
+   Las cuentas personales nuevas tienen que hacer una **prueba cerrada con al menos 12 personas durante 14 días**
+   antes de poder publicar para todos: andá juntando testers (amigas, familia).
+2. **Verificar el dominio (el único bloqueo real).** Para que la app se abra sin barra de dirección, Android busca
+   `https://<dominio>/.well-known/assetlinks.json` en la **raíz** del dominio. La app vive en
+   `vazquez-ernesto.github.io/My-days-and-your-days/`, así que ese archivo NO puede salir de este repo. Opciones:
+   - **A (gratis):** crear el repo `Vazquez-Ernesto.github.io` (tu sitio personal de GitHub Pages) y poner ahí
+     `.well-known/assetlinks.json` (el contenido te lo da PWABuilder o Play Console, ver paso 3).
+     Agregá también un archivo vacío `.nojekyll` en ese repo, o GitHub Pages ignora la carpeta `.well-known`.
+   - **B (recomendada si vas a vender):** un dominio propio (por ejemplo `mydays.com.ar`, se registra en NIC Argentina)
+     apuntado a GitHub Pages. Queda más profesional para la tienda, la presentación y Mercado Pago.
+   Sin esto la app funciona igual, pero muestra una barra con la dirección arriba.
+
+## Paso 1 — Generar el paquete con PWABuilder
+
+1. Entrá a [pwabuilder.com](https://www.pwabuilder.com), pegá `https://vazquez-ernesto.github.io/My-days-and-your-days/` y tocá **Start**.
+2. **Package for stores → Android → Generate package**. En las opciones:
+   - **Package ID:** algo tuyo y definitivo, por ejemplo `ar.mydays.app` (no se puede cambiar nunca más).
+   - **App name:** `My Days` · **Launcher name:** `My Days`
+   - **Start URL:** `./?origen=play` ← importante: así la app sabe que es la versión de Play.
+   - **Theme / background color:** `#ff5c8d` / `#fff5f8`
+   - **Notifications:** activadas (delegación a Chrome).
+   - **Signing key:** "Create new". PWABuilder te da un `.keystore` con su contraseña: **guardalos en un lugar
+     seguro (gestor de contraseñas) y nunca los subas al repo**. Sin esa clave no podés publicar actualizaciones.
+3. Te descarga un `.zip` con el `.aab` (lo que se sube a Play) y un `assetlinks.json`.
+
+## Paso 2 — Crear la app en Play Console
+
+1. **Crear app:** nombre `My Days`, idioma español (Latinoamérica), app, gratis.
+2. **Ficha de la tienda** (textos abajo) con el ícono `public/icons/icon-512.png`, la imagen destacada y las capturas de `docs/google-play/`.
+3. **Contenido de la app:**
+   - **Política de privacidad:** `https://vazquez-ernesto.github.io/My-days-and-your-days/privacidad/`
+   - **Declaración de apps de salud:** marcá seguimiento del ciclo menstrual / salud reproductiva.
+   - **Público objetivo:** 18 años o más (la app registra actividad sexual; así evitás las reglas de apps para menores).
+   - **Clasificación de contenido:** completá el cuestionario (no hay violencia ni compras de contenido para adultos).
+   - **Seguridad de los datos:** ver abajo.
+   - **Anuncios:** no tiene.
+4. **Prueba cerrada:** subí el `.aab`, agregá a tus 12+ testers por mail y esperá los 14 días.
+
+## Paso 3 — Verificar el dominio con la clave de Google
+
+Play Console firma la app con **su** clave (Play App Signing). Andá a **Configuración → Integridad de la app**,
+copiá la huella **SHA-256** del certificado de firma de la app y agregala al `assetlinks.json` (podés dejar
+también la de PWABuilder). Publicalo en `https://<dominio>/.well-known/assetlinks.json` (paso 0).
+Probalo con: `https://digitalassetlinks.googleapis.com/v1/statements:list?source.web.site=https://vazquez-ernesto.github.io&relation=delegate_permission/common.handle_all_urls`
+
+## Seguridad de los datos (respuestas sugeridas — revisalas)
+
+Lo que queda **solo en el teléfono** no cuenta como "recopilado" para Google. Lo que sí pasa por el servidor:
+
+| Tipo de dato (Play) | ¿Se recopila? | Para qué | Notas |
+|---|---|---|---|
+| IDs del dispositivo u otros | Sí | Funcionalidad de la app | Token al azar del teléfono (el servidor guarda solo su hash) |
+| Historial de compras | Sí (si compra en la web) | Funcionalidad | Estado de la suscripción |
+| Información de salud | Ver nota | Funcionalidad | Solo en modo pareja y **cifrada de extremo a extremo** (el servidor no la puede leer). Si Play te obliga a declararla, marcala como "Recopilada", "Funcionalidad", no compartida con terceros |
+| ¿Datos cifrados en tránsito? | Sí | | HTTPS + cifrado de extremo a extremo |
+| ¿Se pueden borrar? | Sí | | Ajustes → Borrar todo |
+| ¿Se comparten con terceros? | No | | Render/Neon/Mercado Pago son proveedores que procesan por nosotros |
+
+## Cobros en la versión de Play
+
+Google exige su propio sistema de cobro (Google Play Billing) para suscripciones digitales dentro de apps de la tienda.
+Por eso la versión de Play (la que abre con `?origen=play`) **no ofrece Mercado Pago ni lo menciona**: muestra
+"todavía no se puede contratar Premium" y la comparación de planes. La web sigue cobrando con Mercado Pago.
+
+**Etapa 2** (cuando haya usuarias): integrar Google Play Billing con la *Digital Goods API* de las TWA
+(la app pide el precio y cobra con Google; el servidor verifica la compra con la API de Google Play).
+Google se queda con una comisión de las suscripciones.
+
+## Textos de la ficha
+
+**Nombre (30):** My Days: ciclo y pareja
+
+**Descripción breve (80):** Tu ciclo menstrual, privado y en pareja. Sin cuenta y cifrado de punta a punta.
+
+**Descripción completa:**
+
+> My Days te ayuda a seguir tu ciclo menstrual sin crear una cuenta y sin que tus datos salgan de tu teléfono.
+>
+> 🔒 PRIVACIDAD DE VERDAD
+> Tus registros se guardan solo en tu teléfono. No hay cuenta, ni mail, ni rastreadores, ni publicidad.
+>
+> 💞 MODO PAREJA
+> Si querés, compartí tu ciclo con tu pareja: ve tu fase, cómo te sentís y consejos para acompañarte.
+> Vos elegís qué ve, y todo viaja cifrado de extremo a extremo: ni nosotros lo podemos leer.
+>
+> 📅 TODO LO QUE NECESITÁS
+> • Calendario con período, días fértiles y ovulación
+> • Predicción del próximo período
+> • Registro diario: flujo, síntomas, ánimo, relaciones, peso y temperatura
+> • Recordatorios: período, ventana fértil, píldora y cita médica
+> • Copia de seguridad para cambiar de teléfono
+> • Tema claro y tema noche
+> • Funciona sin internet
+>
+> ⭐ PREMIUM (opcional)
+> Estadísticas con gráficos, patrones de síntomas, predicciones a 12 meses, vista anual e informe en PDF para tu médica/o.
+>
+> My Days no es un dispositivo médico: las predicciones son estimaciones y no sirven como método anticonceptivo.
+
+**Categoría:** Salud y bienestar · **Etiquetas:** ciclo menstrual, período, fertilidad

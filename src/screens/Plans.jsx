@@ -6,6 +6,7 @@ import { API_URL } from '../lib/config.js';
 import { formatLong, todayISO } from '../lib/dates.js';
 import { formatArs, formatUsd, yearlySaving, billingSummary, safeCheckoutUrl } from '../lib/billing.js';
 import { SubscriptionTerms } from './Privacy.jsx';
+import { isPlayBuild } from '../lib/distribution.js';
 import Mascot from '../components/Mascot.jsx';
 
 const LOCAL_PRICES = {
@@ -235,7 +236,10 @@ export default function Plans({ onClose, returning = false, onRefresh }) {
                 {checking ? 'Revisando…' : 'Ya pagué, revisar de nuevo'}
               </button>
             )}
-            <Offer prices={prices} onDemo={() => { update({ plan: 'premium' }); dialog.current?.close(); }} />
+            {isPlayBuild()
+              // Google Play: las suscripciones se cobran con su sistema; mientras no esté integrado, no se ofrece Mercado Pago
+              ? <p className="notice">En la versión de Google Play todavía no se puede contratar Premium. Muy pronto vas a poder hacerlo desde acá.</p>
+              : <Offer prices={prices} onDemo={() => { update({ plan: 'premium' }); dialog.current?.close(); }} />}
           </>)}
 
       {!returning && <CompareTable />}
