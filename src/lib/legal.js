@@ -19,6 +19,7 @@ export const SUBSCRIPTION_TERMS = [
   'Premium cuesta USD 2,99 por mes o USD 19,99 por año, cobrados en pesos por Mercado Pago al valor del día de la contratación.',
   'Los primeros 7 días son de prueba sin cargo (una sola vez por teléfono).',
   'Se renueva sola hasta que la canceles. Podés cancelarla cuando quieras desde Ajustes; Premium sigue hasta el final del período ya pagado.',
+  'Si cambiás de teléfono, la pasás al nuevo con un código de recuperación (Premium → Si cambiás de teléfono), sin crear una cuenta.',
   'Tenés 10 días corridos desde la contratación para arrepentirte y pedir la devolución (Ley 24.240 de Defensa del Consumidor).',
 ];
 
@@ -53,6 +54,8 @@ export const LEGAL_SECTIONS = [
     blocks: [
       'Los pagos los procesa **Mercado Pago**: nunca vemos tu tarjeta. Guardamos solo el estado de la suscripción '
         + '(plan, monto, próxima fecha de cobro y su número en Mercado Pago). El mail que escribís al pagar se lo pasamos a Mercado Pago y no lo guardamos.',
+      'Si creás un **código para recuperar Premium** en otro teléfono, guardamos solo una huella del código (no el código): '
+        + 'con ella reconocemos el código cuando lo escribís y no sirve para saber cuál es. Sirve una sola vez.',
     ],
   },
   {

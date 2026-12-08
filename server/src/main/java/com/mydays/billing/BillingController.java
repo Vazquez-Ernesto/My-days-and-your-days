@@ -43,6 +43,20 @@ public class BillingController {
         return billing.status(device.getId());
     }
 
+    /** Devuelve { code }: el código para recuperar Premium en otro teléfono. Se muestra una sola vez. */
+    @PostMapping("/recovery-code")
+    public Map<String, String> recoveryCode(@CurrentDevice Device device) {
+        return Map.of("code", billing.recoveryCode(device.getId()));
+    }
+
+    public record RecoverRequest(@NotBlank @Size(max = 64) String code) { }
+
+    /** Pasa a este teléfono la suscripción del código. */
+    @PostMapping("/recover")
+    public BillingService.Status recover(@CurrentDevice Device device, @Valid @RequestBody RecoverRequest body) {
+        return billing.recover(device.getId(), body.code());
+    }
+
     @PostMapping("/cancel")
     public BillingService.Status cancel(@CurrentDevice Device device) {
         return billing.cancel(device.getId());

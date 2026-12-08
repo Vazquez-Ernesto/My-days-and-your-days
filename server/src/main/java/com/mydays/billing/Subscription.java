@@ -42,6 +42,10 @@ public class Subscription {
     @Column(name = "updated_at", nullable = false)
     private Instant updatedAt;
 
+    /** SHA-256 del código para recuperar Premium en otro teléfono (nunca el código). */
+    @Column(name = "recovery_hash")
+    private String recoveryHash;
+
     protected Subscription() { }
 
     public Subscription(UUID id, UUID deviceId, BillingPeriod period, BigDecimal amountArs, Instant now) {
@@ -60,6 +64,22 @@ public class Subscription {
         this.status = p.status();
         if (p.nextPaymentAt() != null) this.nextPaymentAt = p.nextPaymentAt();
         this.updatedAt = now;
+    }
+
+    void setRecoveryHash(String hash) {
+        this.recoveryHash = hash;
+    }
+
+    /** Pasa la suscripción a otro teléfono (recuperación). El código usado deja de servir. */
+    void moveTo(UUID newDeviceId, Instant now) {
+        this.deviceId = newDeviceId;
+        this.recoveryHash = null;
+        this.updatedAt = now;
+    }
+
+    /** ¿Sigue cobrando o puede volver a cobrar? (activa, pausada o esperando el pago) */
+    boolean isOpen() {
+        return MercadoPago.AUTHORIZED.equals(status) || MercadoPago.PAUSED.equals(status) || MercadoPago.PENDING.equals(status);
     }
 
     /**

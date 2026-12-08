@@ -1,6 +1,7 @@
 package com.mydays.billing;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.matchesPattern;
 import static org.hamcrest.Matchers.startsWith;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -64,8 +65,36 @@ class BillingFlowIT {
         return req.header("Authorization", "Bearer " + token).contentType(MediaType.APPLICATION_JSON);
     }
 
+    private String nuevoTelefono() throws Exception {
+        return JsonPath.read(mvc.perform(post("/api/devices")).andReturn().getResponse().getContentAsString(), "$.token");
+    }
+
+    /** Ella paga y queda Premium (como en la prueba de arriba). Devuelve el id de Mercado Pago. */
+    private String premium(String token) throws Exception {
+        String id = checkout(token, "MONTHLY");
+        mp.set(id, MercadoPago.AUTHORIZED, Instant.parse("2026-11-29T12:00:00Z"));
+        mvc.perform(as(token, get("/api/billing/me"))).andExpect(jsonPath("$.plan").value("premium"));
+        return id;
+    }
+
+    private String codigo(String token) throws Exception {
+        String body = mvc.perform(as(token, post("/api/billing/recovery-code")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.code").value(matchesPattern("([A-HJKMNP-TV-Z2-9]{4}-){4}[A-HJKMNP-TV-Z2-9]{4}")))
+                .andReturn().getResponse().getContentAsString();
+        return JsonPath.read(body, "$.code");
+    }
+
+    private org.springframework.test.web.servlet.ResultActions recuperar(String token, String code) throws Exception {
+        return mvc.perform(as(token, post("/api/billing/recover")).content("{\"code\":\"" + code + "\"}"));
+    }
+
     private String checkout(String period) throws Exception {
-        String body = mvc.perform(as(ella, post("/api/billing/checkout"))
+        return checkout(ella, period);
+    }
+
+    private String checkout(String token, String period) throws Exception {
+        String body = mvc.perform(as(token, post("/api/billing/checkout"))
                         .content("{\"period\":\"" + period + "\",\"email\":\"ana@example.com\"}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.checkoutUrl").value(startsWith("https://www.mercadopago.com.ar/")))
@@ -173,5 +202,81 @@ class BillingFlowIT {
         mvc.perform(as(ella, post("/api/billing/cancel")))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.code").value("NO_SUBSCRIPTION"));
+    }
+
+    @Test
+    void recuperar_premium_en_otro_telefono_sin_cuenta() throws Exception {
+        premium(ella);
+        String code = codigo(ella);
+
+        // cambió de teléfono: escribe el código como sea (minúsculas, sin guiones, con espacios)
+        String nuevo = nuevoTelefono();
+        mvc.perform(as(nuevo, get("/api/billing/me"))).andExpect(jsonPath("$.plan").value("free"));
+        recuperar(nuevo, " " + code.toLowerCase().replace("-", "") + " ")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.plan").value("premium"))
+                .andExpect(jsonPath("$.status").value("authorized"));
+        mvc.perform(as(nuevo, get("/api/billing/me"))).andExpect(jsonPath("$.plan").value("premium"));
+
+        // el teléfono viejo vuelve a gratis y ya no puede generar códigos
+        mvc.perform(as(ella, get("/api/billing/me"))).andExpect(jsonPath("$.plan").value("free"));
+        mvc.perform(as(ella, post("/api/billing/recovery-code"))).andExpect(status().isNotFound());
+
+        // el código sirve una sola vez
+        recuperar(nuevoTelefono(), code).andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value("RECOVERY_CODE_INVALID"));
+
+        // y desde el teléfono nuevo la puede cancelar (Mercado Pago deja de cobrar)
+        mvc.perform(as(nuevo, post("/api/billing/cancel"))).andExpect(jsonPath("$.status").value("cancelled"));
+    }
+
+    @Test
+    void un_codigo_nuevo_invalida_el_anterior() throws Exception {
+        premium(ella);
+        String viejo = codigo(ella);
+        String actual = codigo(ella);
+        recuperar(nuevoTelefono(), viejo).andExpect(status().isNotFound());
+        recuperar(nuevoTelefono(), actual).andExpect(jsonPath("$.plan").value("premium"));
+    }
+
+    @Test
+    void un_pago_a_medio_hacer_en_el_telefono_nuevo_no_tapa_la_suscripcion_recuperada() throws Exception {
+        premium(ella);
+        String code = codigo(ella);
+        String nuevo = nuevoTelefono();
+        clock.advance(Duration.ofHours(1));
+        checkout(nuevo, "YEARLY"); // empezó a pagar de nuevo y no terminó (queda "pending", más reciente)
+        recuperar(nuevo, code).andExpect(jsonPath("$.plan").value("premium"));
+        mvc.perform(as(nuevo, get("/api/billing/me")))
+                .andExpect(jsonPath("$.plan").value("premium"))
+                .andExpect(jsonPath("$.period").value("MONTHLY"));
+    }
+
+    @Test
+    void si_la_suscripcion_ya_termino_o_el_telefono_ya_es_premium_no_se_recupera() throws Exception {
+        String id = premium(ella);
+        String code = codigo(ella);
+
+        String otraPremium = nuevoTelefono();
+        premium(otraPremium);
+        recuperar(otraPremium, code).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("ALREADY_PREMIUM"));
+
+        // la canceló desde Mercado Pago y ya pasó el período pagado: el código no da Premium
+        mp.set(id, MercadoPago.CANCELLED, Instant.parse("2026-11-29T12:00:00Z"));
+        clock.advance(Duration.ofDays(10));
+        recuperar(nuevoTelefono(), code).andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value("RECOVERY_CODE_INVALID"));
+    }
+
+    @Test
+    void codigos_invalidos_y_sin_suscripcion() throws Exception {
+        mvc.perform(as(ella, post("/api/billing/recovery-code")))
+                .andExpect(status().isNotFound()).andExpect(jsonPath("$.code").value("NO_SUBSCRIPTION"));
+        for (String basura : new String[] {"ABCD", "AAAA-AAAA-AAAA-AAAA-AAA0", "' OR 1=1 --"}) {
+            recuperar(ella, basura).andExpect(status().isNotFound()).andExpect(jsonPath("$.code").value("RECOVERY_CODE_INVALID"));
+        }
+        recuperar(ella, "").andExpect(status().isBadRequest());
+        mvc.perform(post("/api/billing/recover").contentType(MediaType.APPLICATION_JSON).content("{\"code\":\"x\"}"))
+                .andExpect(status().isUnauthorized());
     }
 }

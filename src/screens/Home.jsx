@@ -7,7 +7,7 @@ import MomentCard from '../components/MomentCard.jsx';
 import QuizCard from '../components/QuizCard.jsx';
 import Header from '../components/Header.jsx';
 import Icon from '../components/Icons.jsx';
-import { AdBanner } from '../components/Premium.jsx';
+import { PremiumPromo } from '../components/Premium.jsx';
 import Mascot, { PHASE_MOOD } from '../components/Mascot.jsx';
 import { PHASES, startPeriod, endPeriod, pregnancyChance, nextFertileWindow } from '../lib/cycle.js';
 import { formatLong, formatShort, formatWeekday, diffDays } from '../lib/dates.js';
@@ -145,7 +145,7 @@ export default function Home({ onUpgrade, onSettings, onQuiz, onLog, syncError }
 
       {state.sharing.shares.moments && <MomentCard />}
 
-      <AdBanner onUpgrade={onUpgrade} />
+      <PremiumPromo onUpgrade={onUpgrade} />
 
       <div className="card">
         <h2 className="card__title">Próximos períodos</h2>

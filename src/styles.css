@@ -964,3 +964,14 @@ h1, h2, .card__title { font-weight: 800; }
 .plan-terms { font-size: 0.8rem; color: var(--muted); }
 .plan-terms summary { cursor: pointer; font-weight: 700; color: var(--primary-ink); min-height: 32px; display: flex; align-items: center; }
 .plan-terms ul { margin: 4px 0 0; padding-left: 1.2em; }
+
+/* Recuperar Premium en otro teléfono (src/components/Recovery.jsx) */
+.recovery { text-align: left; border: 1px solid var(--border); border-radius: 16px; padding: 4px 14px; background: var(--surface); }
+.recovery summary { cursor: pointer; font-weight: 700; color: var(--primary-ink); min-height: 44px; display: flex; align-items: center; }
+.recovery__body { display: flex; flex-direction: column; gap: 10px; padding-block: 4px 14px; }
+.recovery__code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: max(1rem, 1em); letter-spacing: 0.06em; text-transform: uppercase; min-height: 48px; }
+.recovery__code::placeholder { text-transform: none; letter-spacing: 0.02em; }
+.copy { display: inline-flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.copy__tip { font-size: 0.9rem; font-weight: 700; color: var(--primary-ink); opacity: 0; transition: opacity 0.2s; }
+.copy__tip:not(:empty) { opacity: 1; }
+@media (prefers-reduced-motion: reduce) { .copy__tip { transition: none; } }

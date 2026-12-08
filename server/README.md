@@ -76,6 +76,14 @@ Los errores vuelven como `{ "status": 410, "code": "INVITE_EXPIRED", "detail": "
 | DELETE | `/api/push/subscription` | los dos | desactiva las notificaciones |
 | PUT | `/api/push/schedule` | los dos | reemplaza los recordatorios programados (cifrados) |
 | POST | `/api/push/test` | los dos | manda una notificación de prueba |
+| GET | `/api/billing/prices` | cualquiera | precios en USD y en pesos, y si los pagos están habilitados |
+| POST | `/api/billing/checkout` | ella | crea la suscripción en Mercado Pago → `{ checkoutUrl }` |
+| GET | `/api/billing/me` | ella | plan y estado de la suscripción de este teléfono |
+| POST | `/api/billing/cancel` | ella | cancela los próximos cobros |
+| POST | `/api/billing/recovery-code` | ella | crea un código para pasar Premium a otro teléfono (se guarda solo su hash) |
+| POST | `/api/billing/recover` | ella | `{ "code": "…" }`: pasa la suscripción a este teléfono; el código sirve una vez |
+| POST | `/api/billing/webhook` | Mercado Pago | aviso de cambios (se re-consulta a Mercado Pago) |
+| DELETE | `/api/devices/me` | los dos | Borrar todo: cancela la suscripción y borra todo del servidor |
 | GET | `/actuator/health` | hosting | ¿está vivo? |
 
 ### Códigos de error

@@ -99,6 +99,35 @@ for (const theme of ['light', 'dark']) {
       await audit(page, 'Planes');
     });
 
+    test('recuperar Premium: código creado (Premium) y formulario con error (gratis)', async ({ page }) => {
+      const json = (body, status = 200) => ({ status, contentType: 'application/json', body: JSON.stringify(body) });
+      const premium = { plan: 'premium', status: 'authorized', period: 'MONTHLY', nextPaymentAt: '2026-12-22T12:00:00Z', amountArs: 4485 };
+      let me = premium;
+      await page.route('http://localhost:8080/api/billing/prices', (r) => r.fulfill(json({ enabled: true, trialDays: 7, monthly: { usd: 2.99, ars: 4485 }, yearly: { usd: 19.99, ars: 29985 } })));
+      await page.route('http://localhost:8080/api/billing/me', (r) => r.fulfill(json(me)));
+      await page.route('http://localhost:8080/api/billing/recovery-code', (r) => r.fulfill(json({ code: 'K7QM-2XWD-PH4T-9RNC-B6YE' })));
+      await page.route('http://localhost:8080/api/billing/recover', (r) => r.fulfill(json({ code: 'RECOVERY_CODE_INVALID' }, 404)));
+      await seed(page, { plan: 'premium', billing: premium, cloud: { token: 'tok', deviceId: 'dev' }, settings: { theme } });
+      const app = new App(page);
+      await app.goto();
+      await app.openSettings();
+      await page.getByRole('button', { name: 'Administrar' }).click();
+      await page.getByText('Si cambiás de teléfono').click();
+      await page.getByRole('button', { name: 'Crear código de recuperación' }).click();
+      await expect(page.getByLabel('Tu código')).toHaveValue(/K7QM/);
+      await audit(page, 'Código de recuperación');
+
+      me = { plan: 'free' };
+      await seed(page, { settings: { theme }, cloud: { token: 'tok', deviceId: 'dev' } });
+      await app.goto();
+      await page.getByText('Probá Premium').click();
+      await page.getByText('¿Ya tenés Premium en otro teléfono?').click();
+      await page.getByLabel('Código de recuperación').fill('AAAA');
+      await page.getByRole('button', { name: 'Recuperar Premium' }).click();
+      await expect(page.getByRole('alert')).toBeVisible();
+      await audit(page, 'Recuperar Premium');
+    });
+
     test('nota de él para un día (editor)', async ({ page }) => {
       await seed(page, {
         role: 'partner', partner: { snapshot: { ...demoSnapshot(), demo: false } }, settings: { theme },
