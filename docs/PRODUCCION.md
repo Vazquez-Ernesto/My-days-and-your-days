@@ -156,8 +156,7 @@ y correr `npm run test:prod`.
 ## Pendientes
 
 - [ ] Webhook de Mercado Pago en modo productivo + prueba de punta a punta con otra cuenta.
-- [ ] Mail de contacto para la presentación y la política de privacidad.
-- [ ] Dominio para Google Play: repo `Vazquez-Ernesto.github.io` (gratis) o dominio propio (ver [`GOOGLE-PLAY.md`](GOOGLE-PLAY.md)).
+- [ ] Crear el repo `Vazquez-Ernesto.github.io` para el `assetlinks.json` de Google Play (ver [`GOOGLE-PLAY.md`](GOOGLE-PLAY.md)).
 - [ ] Cuenta de Play Console y prueba cerrada con 12 personas durante 14 días.
 - [ ] Que los teléfonos de `test:prod` no cuenten en las métricas.
 - [ ] Cobro con Google Play Billing en la versión de Play (etapa 2).
