@@ -119,8 +119,8 @@ bash:
 curl -H "Authorization: Bearer TU_ADMIN_TOKEN" https://mydays-server.onrender.com/api/admin/metrics
 ```
 - Sin token → **401**. Si `ADMIN_TOKEN` no está cargado en Render → **404**.
-- Ojo: cada corrida de `npm run test:prod` crea **2 teléfonos de prueba** (ella y él), así que el total
-  de dispositivos está inflado por las pruebas.
+- `npm run test:prod` crea 2 teléfonos de prueba (ella y él) y **los borra al terminar**, así no inflan las
+  métricas. Los de las corridas anteriores al 8/12/2026 siguen contando en el total (no se tocan datos de la base a mano).
 - Quien usa la app sola, sin servidor, no deja rastro. Es a propósito.
 
 ## Privacidad y datos
@@ -158,5 +158,4 @@ y correr `npm run test:prod`.
 - [ ] Webhook de Mercado Pago en modo productivo + prueba de punta a punta con otra cuenta.
 - [ ] Completar `assetlinks.json` en el repo `Vazquez-Ernesto.github.io` con el Package ID y la huella SHA-256 de Play (ver [`GOOGLE-PLAY.md`](GOOGLE-PLAY.md)).
 - [ ] Cuenta de Play Console y prueba cerrada con 12 personas durante 14 días.
-- [ ] Que los teléfonos de `test:prod` no cuenten en las métricas.
 - [ ] Cobro con Google Play Billing en la versión de Play (etapa 2).
