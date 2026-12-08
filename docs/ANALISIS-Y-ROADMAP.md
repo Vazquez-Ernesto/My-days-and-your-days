@@ -98,15 +98,17 @@ Diseño completo en [`MODO-PAREJA.md`](MODO-PAREJA.md).
 ### Próximo — Tiendas
 > Cambio de plan: en vez de Capacitor + RevenueCat, Android usa la **misma PWA** empaquetada como TWA
 > (PWABuilder). No hay otro código que mantener.
-- [ ] Dominio para `assetlinks.json` + cuenta de Play Console + prueba cerrada (12 personas, 14 días)
-- [ ] Google Play Billing en la versión de Play (Digital Goods API)
+- [x] Dominio para `assetlinks.json` (`Vazquez-Ernesto.github.io`)
+- [x] Cuenta de Play Console creada (diciembre 2026) — faltan 4 validaciones de Google
+- [ ] Prueba cerrada (12 personas, 14 días)
+- [x] Google Play Billing en la versión de Play (Digital Goods API) — v0.35; falta configurarlo en Play Console ([`GOOGLE-PLAY.md`](GOOGLE-PLAY.md#cobros-en-la-versión-de-play))
 - [ ] iOS: por ahora se instala desde Safari ("Agregar a inicio"); App Store más adelante
 - [ ] Nombre definitivo (verificar que la marca esté libre)
 
 ### v1.0 — Lanzamiento
 - [ ] Mail de contacto y, si se puede, dominio propio
 - [ ] ASO en español
-- [ ] Conversión Gratis → Premium medida con las métricas (objetivo inicial 2–4%)
+- [ ] Conversión Gratis → Premium medida con las métricas (objetivo inicial 2–4%) — las métricas anónimas ya están (v0.34, `/api/admin/metrics` → `funnel`)
 - [ ] Modo embarazo y modo "buscando embarazo" (contenido Premium)
 
 ## 4. Aviso importante
