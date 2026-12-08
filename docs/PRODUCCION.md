@@ -1,0 +1,163 @@
+# My Days en producción
+
+Todo lo que está funcionando hoy, dónde vive cada cosa y cómo se opera.
+Estado a **diciembre de 2026 (v0.28)**. Todo corre en planes **gratis**.
+
+## Cómo está armado
+
+```
+Teléfono (PWA)  ──HTTPS──►  GitHub Pages            la app (HTML/JS/CSS)
+     │
+     └────HTTPS──►  Render (mydays-server)          API en Java 21 + Spring Boot 4
+                          │          ▲
+                          ▼          │ webhook
+                     Neon (PostgreSQL)   Mercado Pago (suscripciones)
+```
+
+| Pieza | Dónde | Dirección | Se publica |
+|---|---|---|---|
+| App (PWA) | GitHub Pages | https://vazquez-ernesto.github.io/My-days-and-your-days/ | sola, con cada merge a `main` (`deploy.yml`) |
+| Presentación | GitHub Pages | `…/presentacion/` | junto con la app |
+| Política de privacidad y términos | GitHub Pages | `…/privacidad/` | junto con la app (sale de `src/lib/legal.js`) |
+| Servidor (API) | Render, plan free, región Ohio | https://mydays-server.onrender.com | solo, cuando un merge a `main` cambia algo de `server/` (`render.yaml`) |
+| Base de datos | Neon, PostgreSQL 18, región us-east-2 | (privada) | las migraciones las corre Flyway al arrancar el servidor |
+| Cobros | Mercado Pago (suscripciones "preapproval") | — | — |
+
+- Abrir la raíz del servidor (`mydays-server.onrender.com`) **redirige a la app**: es solo una API.
+- La app funciona **sin servidor**. El servidor solo hace falta para el modo pareja, las notificaciones
+  con la app cerrada y los pagos. Lo que se comparte viaja **cifrado de extremo a extremo**:
+  el servidor guarda datos que no puede leer.
+
+## Variables de Render
+
+Render → **mydays-server** → **Environment**. Ninguna va en el repo ni en el chat.
+
+| Variable | Qué es | Estado |
+|---|---|---|
+| `DATABASE_URL` | URL **directa** de Neon (sin `-pooler`), tal como la da Neon | ✅ cargada |
+| `ADMIN_TOKEN` | clave para ver las métricas (64 caracteres al azar) | ✅ cargada — **cambiala** si alguna vez la pegaste en algún lado |
+| `MP_ACCESS_TOKEN` | Access Token de **producción** de Mercado Pago (`APP_USR-…`) | ✅ cargada (cobros activos) |
+| `MP_USD_RATE` | pesos por dólar, solo el número (ej. `1450`) | ✅ cargada |
+| `MP_BACK_URL` | opcional: a dónde vuelve la persona después de pagar | por defecto `…/#premium` |
+| `APP_URL` | opcional: a dónde redirige la raíz del servidor | por defecto la app en GitHub Pages |
+| `VAPID_SUBJECT` | opcional: quién manda las notificaciones push | por defecto la URL de la app (las claves VAPID las genera el servidor y las guarda en la base) |
+
+Después de cambiar una variable: **Save, rebuild, and deploy**.
+
+**Health check:** Settings → Health Check Path = `/actuator/health/liveness` (no consulta la base, así Neon puede dormir).
+
+### Generar una clave al azar
+En **Windows PowerShell** (no trae `openssl`):
+```powershell
+-join ((1..32) | ForEach-Object { '{0:x2}' -f (Get-Random -Maximum 256) })
+```
+En Linux / Mac / Git Bash:
+```bash
+openssl rand -hex 32
+```
+
+## Horas gratis (para no quedarse sin servidor)
+
+- **Render free:** el servidor se duerme tras 15 min sin tráfico (despertarlo tarda ~50 s) y la cuenta tiene
+  **750 h por mes**. Si se acaban, Render **suspende** el servicio hasta el mes siguiente (pasó el 25/11/2026).
+  Por eso `keepalive.yml` lo despierta cada 5 min **solo de 07:00 a 01:00 de Argentina** (~560 h/mes).
+  Si Render lo suspende, el workflow manda un mail una vez por día.
+- **Neon free:** la base se apaga sola cuando nadie la usa, así no gasta horas de cómputo. Mirá el uso en
+  Neon → **Usage** de vez en cuando.
+
+## Mercado Pago
+
+### Cómo se creó la integración (ya hecho)
+1. mercadopago.com.ar → **Tus integraciones → Crear aplicación**.
+2. Tipo de pago: **Pagos online** · ¿Cómo hiciste la tienda?: **Con un desarrollo propio** ·
+   URL: la de GitHub Pages.
+3. Solución de cobro: pestaña **Suscripciones → Suscripciones con integración**.
+4. Confirmar. Después: **Credenciales de producción → Activar** y copiar el **Access Token** (`APP_USR-…`)
+   a Render como `MP_ACCESS_TOKEN`.
+
+### Webhook (obligatorio para que Premium se active solo)
+En la app de Mercado Pago → **Webhooks → Configurar notificaciones → modo productivo**:
+- URL: `https://mydays-server.onrender.com/api/billing/webhook`
+- Evento: **Planes y suscripciones**
+
+No hace falta cargar la "clave secreta": el servidor no confía en lo que llega al webhook,
+vuelve a consultar la suscripción en Mercado Pago con el token.
+
+### Precios
+Se definen en dólares en `server/src/main/resources/application.yml` (USD 2,99 por mes y 19,99 por año,
+7 días de prueba gratis) y se cobran en pesos con `MP_USD_RATE`. **Cuando cambie la cotización, actualizá
+`MP_USD_RATE` en Render.** Las suscripciones ya creadas mantienen su precio.
+
+Ver los precios que está ofreciendo el servidor:
+```bash
+curl https://mydays-server.onrender.com/api/billing/prices
+```
+`"enabled": true` = cobros activos.
+
+### Prueba de punta a punta (antes de anunciarlo)
+Con **otra cuenta** de Mercado Pago (no te deja suscribirte a tu propio cobro). Durante los 7 días
+de prueba gratis no se cobra nada.
+1. En la app: **Premium → elegir plan → pagar**.
+2. Al volver, la app muestra Premium (puede tardar unos segundos: llega por el webhook).
+3. En Mercado Pago → **Tu negocio → Suscripciones** aparece activa.
+4. En la app: **Ajustes → Borrar todo**. En Mercado Pago la suscripción queda **cancelada**
+   (el servidor la cancela antes de borrar; si Mercado Pago falla, no borra nada).
+
+### En Google Play
+La versión de Play **no ofrece Mercado Pago** (Google exige su sistema de cobro). Ver [`GOOGLE-PLAY.md`](GOOGLE-PLAY.md).
+
+## Métricas
+
+Solo totales, ningún dato de nadie: teléfonos que usan el servidor, parejas, notificaciones y suscripciones.
+
+PowerShell:
+```powershell
+Invoke-RestMethod https://mydays-server.onrender.com/api/admin/metrics -Headers @{ Authorization = "Bearer TU_ADMIN_TOKEN" }
+```
+bash:
+```bash
+curl -H "Authorization: Bearer TU_ADMIN_TOKEN" https://mydays-server.onrender.com/api/admin/metrics
+```
+- Sin token → **401**. Si `ADMIN_TOKEN` no está cargado en Render → **404**.
+- Ojo: cada corrida de `npm run test:prod` crea **2 teléfonos de prueba** (ella y él), así que el total
+  de dispositivos está inflado por las pruebas.
+- Quien usa la app sola, sin servidor, no deja rastro. Es a propósito.
+
+## Privacidad y datos
+
+- Política y términos: una sola fuente, `src/lib/legal.js`. Se ven en la app (Ajustes → Privacidad) y en `…/privacidad/`.
+- **Borrar todo** (Ajustes) borra el teléfono y también todo lo suyo en el servidor (pareja, mensajes, fotos,
+  notificaciones, suscripción).
+- Los mensajes del modo pareja se borran del servidor a los **90 días**.
+- La nota privada y la píldora nunca salen del teléfono.
+
+## Seguridad: checklist
+
+- [ ] Cambiar la contraseña de Neon (se compartió en un chat): Neon → Roles → Reset password, y actualizar `DATABASE_URL` en Render.
+- [ ] Cambiar `ADMIN_TOKEN` si se pegó en algún chat.
+- [ ] Activar la verificación en dos pasos de GitHub (obligatoria desde el 6/1/2027).
+- Nunca subir al repo ni pegar en chats: `DATABASE_URL`, `ADMIN_TOKEN`, `MP_ACCESS_TOKEN`, claves VAPID, keystore de Android.
+
+## Tests y publicación
+
+Cada cambio pasa por un PR con **CI** (Vitest, Playwright E2E en dos navegadores, servidor con H2 y con PostgreSQL)
+y **SonarCloud** (0 issues). Recién ahí se mergea a `main`.
+
+| Qué | Comando |
+|---|---|
+| App, unitarios | `npm test` |
+| App, E2E (levanta el servidor Java) | `npm run test:e2e -- --repeat-each 3` |
+| Servidor | `cd server && ./mvnw verify` |
+| Producción real (después de publicar) | `npm run test:prod` |
+
+Después de un merge: esperar el workflow **Publicar en GitHub Pages** (y el deploy de Render si cambió `server/`)
+y correr `npm run test:prod`.
+
+## Pendientes
+
+- [ ] Webhook de Mercado Pago en modo productivo + prueba de punta a punta con otra cuenta.
+- [ ] Mail de contacto para la presentación y la política de privacidad.
+- [ ] Dominio para Google Play: repo `Vazquez-Ernesto.github.io` (gratis) o dominio propio (ver [`GOOGLE-PLAY.md`](GOOGLE-PLAY.md)).
+- [ ] Cuenta de Play Console y prueba cerrada con 12 personas durante 14 días.
+- [ ] Que los teléfonos de `test:prod` no cuenten en las métricas.
+- [ ] Cobro con Google Play Billing en la versión de Play (etapa 2).
