@@ -5,6 +5,7 @@ import { timeAgo } from '../../lib/partner.js';
 import { api } from '../../lib/api.js';
 import { forgetPartnerDevice } from '../../lib/account.js';
 import ProfileCard from '../../components/ProfileCard.jsx';
+import UsageToggle from '../../components/UsageToggle.jsx';
 import DeleteAll from '../../components/DeleteAll.jsx';
 
 const Privacy = lazy(() => import('../Privacy.jsx'));
@@ -57,6 +58,7 @@ export default function PartnerSettings({ onBack }) {
         <div className="row row--wrap">
           <button type="button" className="btn btn--soft btn--small" onClick={() => setShowPrivacy(true)}>Privacidad y términos</button>
         </div>
+        <UsageToggle />
         <DeleteAll serverNote={`También se borra del servidor tu vínculo con ${snap.name} y tus avisos.`} />
       </div>
     </section>

@@ -14,6 +14,7 @@ import ProfileCard from '../components/ProfileCard.jsx';
 import { PLANS } from '../state/plans.js';
 import { useInstallPrompt, isStandalone, isIOS } from '../lib/install.js';
 import DeleteAll from '../components/DeleteAll.jsx';
+import UsageToggle from '../components/UsageToggle.jsx';
 
 function InstallCard() {
   const { available, install } = useInstallPrompt();
@@ -126,6 +127,7 @@ export default function Settings({ onUpgrade, onBack, onInvite, onPreview, onWit
           <button type="button" className="btn btn--soft btn--small" onClick={() => setShowPrivacy(true)}>Privacidad y términos</button>
           {API_URL && <button type="button" className="btn btn--soft btn--small" onClick={onWithdraw}>Botón de arrepentimiento</button>}
         </div>
+        <UsageToggle />
         <DeleteAll serverNote="También se borra del servidor lo que compartiste con tu pareja (se desvinculan), tus avisos y, si tenías Premium, se cancela la suscripción." />
       </div>
     </section>

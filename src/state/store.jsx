@@ -24,7 +24,8 @@ const initialState = {
   role: null, // 'self' (lleva su ciclo) | 'partner' (la pareja que acompaña)
   periodDays: [], // ['2026-11-01', ...]
   logs: {}, // { '2026-11-01': { ...EMPTY_LOG } }
-  settings: { cycleLength: 28, periodLength: 5, theme: 'system', pin: null, reminders: DEFAULT_REMINDERS },
+  settings: { cycleLength: 28, periodLength: 5, theme: 'system', pin: null, reminders: DEFAULT_REMINDERS,
+    usageStats: true }, // métricas anónimas de uso (src/lib/usage.js); se apagan en Ajustes
   plan: 'free', // 'free' | 'premium'. Con pagos habilitados lo decide el servidor (que le pregunta a Mercado Pago)
   billing: null, // { status, period, nextPaymentAt, amountArs } de la suscripción, o null
   notified: [], // ids de recordatorios ya enviados como notificación

@@ -27,6 +27,7 @@ import { useCloudSync } from './lib/useCloudSync.js';
 import { useBilling } from './lib/useBilling.js';
 import { isReturnFromCheckout } from './lib/billing.js';
 import { readAction, clearAction, clearBadge } from './lib/deepLinks.js';
+import { track } from './lib/usage.js';
 import Icon from './components/Icons.jsx';
 import { permission, showNotification } from './lib/notifications.js';
 import { isTimeReached } from './lib/reminders.js';
@@ -105,6 +106,17 @@ export default function App() {
     if (action === 'calendario') setTab('calendar');
     if (action === 'registrar' && state.role !== 'partner') setLogDate(today);
   }, [state.onboarded]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Métricas anónimas: "un teléfono usó la app hoy" (una vez por día, sin decir cuál)
+  const usageOn = state.settings.usageStats !== false;
+  useEffect(() => {
+    if (!state.onboarded) return undefined;
+    const event = state.role === 'partner' ? 'active_partner' : 'active';
+    track(event, usageOn);
+    const onVisible = () => { if (document.visibilityState === 'visible') track(event, usageOn); };
+    document.addEventListener('visibilitychange', onVisible);
+    return () => document.removeEventListener('visibilitychange', onVisible);
+  }, [state.onboarded, state.role, usageOn]);
 
   // Al abrir la app (o volver a ella) se limpia el globito del ícono
   useEffect(() => {
