@@ -2,7 +2,22 @@
 
 App para llevar el control del ciclo menstrual — para ella y para su pareja ("my days and your days").
 
-Hecha con **React 18 + Vite**. Los datos se guardan solo en el dispositivo (`localStorage`).
+PWA en **React 18 + Vite** y servidor en **Java 21 + Spring Boot 4** (modo pareja, notificaciones y pagos).
+Los datos del ciclo se guardan en el teléfono; lo que se comparte con la pareja viaja cifrado de extremo a extremo.
+
+- App: https://vazquez-ernesto.github.io/My-days-and-your-days/
+- Presentación: https://vazquez-ernesto.github.io/My-days-and-your-days/presentacion/
+- Privacidad y términos: https://vazquez-ernesto.github.io/My-days-and-your-days/privacidad/
+
+## Guías
+
+| Guía | Para qué |
+|---|---|
+| [`docs/PRODUCCION.md`](docs/PRODUCCION.md) | **cómo está en producción**: Render, Neon, Mercado Pago, métricas, seguridad y pendientes |
+| [`docs/GOOGLE-PLAY.md`](docs/GOOGLE-PLAY.md) | publicar en Google Play (capturas y textos de la ficha incluidos) |
+| [`docs/MODO-PAREJA.md`](docs/MODO-PAREJA.md) | diseño del modo pareja y del cifrado |
+| [`docs/ANALISIS-Y-ROADMAP.md`](docs/ANALISIS-Y-ROADMAP.md) | competencia y hoja de ruta |
+| [`server/README.md`](server/README.md) | API del servidor, endpoints y cómo correrlo |
 
 ## Cómo correrla
 
@@ -15,6 +30,8 @@ npm test         # tests unitarios (Vitest)
 npm run test:e2e # tests E2E (Playwright, compila y levanta la app sola)
 npm run build    # build de producción en dist/
 npm run preview  # sirve el build (acá sí funciona offline / instalable)
+npm run test:prod # prueba la app publicada contra el servidor real
+cd server && ./mvnw verify  # tests del servidor (Java 21)
 ```
 
 ### En Windows PowerShell 5.1
@@ -28,7 +45,7 @@ npm run build; npm run preview
 
 ```
 src/
-  lib/          lógica pura (fechas y motor de predicción) + tests
+  lib/          lógica pura (predicción, cifrado, pareja, textos legales) + tests
   state/        estado global (Context + localStorage) y planes Gratis/Premium
   components/   anillo del ciclo, calendario, registro diario, candados Premium
   screens/      Onboarding, Hoy, Calendario, Recordatorios, Yo, Ajustes, Planes, PIN
@@ -37,7 +54,8 @@ public/         manifest, service worker (offline) e íconos
 public/presentacion/  página de presentación (HTML estático) para compartir
 scripts/screenshots.mjs  regenera las capturas de la presentación
 tests/e2e/      tests Playwright + helpers (page object, fecha congelada, mocks)
-docs/ANALISIS-Y-ROADMAP.md   análisis de competencia y plan hasta la venta
+server/       servidor Java + Spring Boot (pareja, push, pagos, métricas)
+docs/         guías (ver arriba) y capturas para Google Play
 ```
 
 Qué es Premium se define en un solo lugar: `src/state/plans.js`.
@@ -54,21 +72,9 @@ La app se publica sola en **GitHub Pages** cada vez que se sube código a `main`
 3. Abrí My Days desde el ícono: funciona a pantalla completa y sin internet.
 
 Para recibir notificaciones en iPhone, la app tiene que estar instalada en el inicio (iOS 16.4 o más nuevo).
-Cada teléfono guarda sus propios datos: no se comparten entre dispositivos.
+Cada teléfono guarda sus propios datos. Para pasarlos a otro teléfono: Ajustes → copia de seguridad.
 
 ## Métricas (para saber si se vende)
 
-El servidor puede mostrar **solo totales** (ningún dato de nadie): teléfonos que usan el servidor,
-parejas vinculadas y suscripciones por estado (nuevas y bajas de los últimos 30 días).
-
-1. En Render → mydays-server → Environment, agregá `ADMIN_TOKEN` con una clave larga al azar
-   (por ejemplo, la que te da un gestor de contraseñas). No la subas al repo.
-2. Consultalas:
-
-```bash
-curl -H "Authorization: Bearer TU_ADMIN_TOKEN" https://mydays-server.onrender.com/api/admin/metrics
-```
-
-Sin `ADMIN_TOKEN` el endpoint responde 404. Ojo: solo cuenta teléfonos que usaron el servidor
-(modo pareja, notificaciones o pagos); quien usa la app sola, sin servidor, no deja rastro. Es a propósito.
-
+El servidor muestra **solo totales** (ningún dato de nadie). Cómo consultarlas desde PowerShell o bash:
+ver [`docs/PRODUCCION.md`](docs/PRODUCCION.md#métricas).

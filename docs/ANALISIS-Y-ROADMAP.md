@@ -71,21 +71,42 @@ Diseño completo en [`MODO-PAREJA.md`](MODO-PAREJA.md).
 - [x] Modo pareja gratis (decisión de producto)
 - [ ] Vinculación real entre dos teléfonos → v0.5
 
-### v0.5 — Servidor en Java + Spring Boot (modo pareja, etapa B)
-- [ ] Vinculación, sincronización cifrada de extremo a extremo, Web Push (también avisos con la app cerrada)
+### v0.5 a v0.7 — Servidor y modo pareja real ✅
+- [x] Servidor **Java 21 + Spring Boot 4** en Render + PostgreSQL en Neon (planes gratis)
+- [x] Vinculación entre dos teléfonos y sincronización **cifrada de extremo a extremo**
+- [x] Notificaciones push con la app cerrada (Web Push cifrado)
+- [x] Su día compartido y cuestionario en pareja (más de 95 preguntas, por rondas)
 
-### v0.6 — App en tiendas (3–4 semanas)
-- [ ] Empaquetar con **Capacitor** (reusa este mismo código React) → Android e iOS
-- [ ] Anuncios reales en Gratis con **AdMob** (banner discreto, nunca en el registro)
-- [ ] Compras con **RevenueCat** (simplifica Google Play Billing + App Store y la validación)
-- [ ] Política de privacidad y términos (obligatorio en tiendas para apps de salud)
+### v0.8 a v0.24 — Producto ✅
+- [x] Interfaz rediseñada, calendario nuevo, **Luni** (mascota) e ilustraciones
+- [x] **Premium con Mercado Pago** (suscripción mensual o anual en pesos, 7 días gratis)
+- [x] Estadísticas con gráficos, informe para la médica/o (PDF y planilla)
+- [x] Él le deja notas en el calendario de ella; fotos de perfil
+- [x] Copia de seguridad (exportar e importar, con contraseña opcional)
+- [x] Accesibilidad revisada con axe (WCAG 2.2 AA) en los dos temas
+- [x] Atajos, links directos, globito en el ícono; la app abre más rápido y sigue andando sin internet
 
-### Después
-- [ ] Sincronización/backup opcional en la nube (Premium)
+### v0.25 a v0.28 — Listo para vender ✅
+- [x] **Borrar todo** borra también del servidor y cancela la suscripción
+- [x] Los mensajes del modo pareja se borran del servidor a los 90 días
+- [x] Política de privacidad y términos, en la app y públicos (`/privacidad/`)
+- [x] Página de presentación para compartir (`/presentacion/`)
+- [x] Métricas del negocio sin datos personales (`/api/admin/metrics`)
+- [x] Preparación para Google Play: capturas, ficha, versión sin Mercado Pago ([`GOOGLE-PLAY.md`](GOOGLE-PLAY.md))
+- [x] **Cobros con Mercado Pago en producción** (diciembre 2026) — operación en [`PRODUCCION.md`](PRODUCCION.md)
+
+### Próximo — Tiendas
+> Cambio de plan: en vez de Capacitor + RevenueCat, Android usa la **misma PWA** empaquetada como TWA
+> (PWABuilder). No hay otro código que mantener.
+- [ ] Dominio para `assetlinks.json` + cuenta de Play Console + prueba cerrada (12 personas, 14 días)
+- [ ] Google Play Billing en la versión de Play (Digital Goods API)
+- [ ] iOS: por ahora se instala desde Safari ("Agregar a inicio"); App Store más adelante
+- [ ] Nombre definitivo (verificar que la marca esté libre)
 
 ### v1.0 — Lanzamiento
-- [ ] Ficha de tienda (capturas en ambos temas), ASO en español
-- [ ] Métricas: conversión Gratis → Premium (objetivo inicial 2–4%)
+- [ ] Mail de contacto y, si se puede, dominio propio
+- [ ] ASO en español
+- [ ] Conversión Gratis → Premium medida con las métricas (objetivo inicial 2–4%)
 - [ ] Modo embarazo y modo "buscando embarazo" (contenido Premium)
 
 ## 4. Aviso importante

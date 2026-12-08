@@ -7,6 +7,22 @@ se publica en GitHub Pages, la app de Play se actualiza sola.
 > Los requisitos y precios de Google cambian seguido. Lo que dice esta guía es de diciembre de 2026:
 > confirmalo en Play Console al hacerlo.
 
+## Estado (8/12/2026)
+
+| Paso | Estado |
+|---|---|
+| App publicada en GitHub Pages, instalable y offline | ✅ |
+| Política de privacidad y términos públicos | ✅ `…/privacidad/` |
+| Capturas, imagen destacada y textos de la ficha | ✅ `docs/google-play/` y abajo |
+| Versión de Play sin Mercado Pago | ✅ |
+| Cobros en la web con Mercado Pago (producción) | ✅ activos — ver [`PRODUCCION.md`](PRODUCCION.md#mercado-pago) |
+| Mail de contacto en la ficha y en la política | ⏳ falta elegirlo |
+| Dominio para `assetlinks.json` (paso 0) | ⏳ falta decidir: repo `Vazquez-Ernesto.github.io` o dominio propio |
+| Cuenta de Play Console | ⏳ |
+| Paquete `.aab` con PWABuilder (paso 1) | ⏳ |
+| Prueba cerrada 12 personas × 14 días | ⏳ |
+| Cobro con Google Play Billing | 🔜 etapa 2 |
+
 ## Lo que ya está listo en el repo
 
 | Qué | Dónde |
@@ -72,10 +88,14 @@ Lo que queda **solo en el teléfono** no cuenta como "recopilado" para Google. L
 | Tipo de dato (Play) | ¿Se recopila? | Para qué | Notas |
 |---|---|---|---|
 | IDs del dispositivo u otros | Sí | Funcionalidad de la app | Token al azar del teléfono (el servidor guarda solo su hash) |
-| Historial de compras | Sí (si compra en la web) | Funcionalidad | Estado de la suscripción |
+| Historial de compras | Sí (si compra en la web) | Funcionalidad | Estado de la suscripción, plan y monto. El pago lo procesa Mercado Pago: la app nunca ve la tarjeta |
+| Dirección de email | No (para el servidor) | — | El email de Mercado Pago se le pasa a Mercado Pago al suscribirse; el servidor no lo guarda |
+| Fotos | Solo en modo pareja, si sube foto de perfil | Funcionalidad | Cifradas de extremo a extremo |
+| Mensajes en la app | Solo en modo pareja | Funcionalidad | Cifrados de extremo a extremo; el servidor los borra a los 90 días |
+| Notificaciones push | Si las activa | Funcionalidad | Dirección de push del navegador, para mandarle los avisos |
 | Información de salud | Ver nota | Funcionalidad | Solo en modo pareja y **cifrada de extremo a extremo** (el servidor no la puede leer). Si Play te obliga a declararla, marcala como "Recopilada", "Funcionalidad", no compartida con terceros |
 | ¿Datos cifrados en tránsito? | Sí | | HTTPS + cifrado de extremo a extremo |
-| ¿Se pueden borrar? | Sí | | Ajustes → Borrar todo |
+| ¿Se pueden borrar? | Sí | | Ajustes → Borrar todo: borra el teléfono y todo lo suyo en el servidor (y cancela la suscripción) |
 | ¿Se comparten con terceros? | No | | Render/Neon/Mercado Pago son proveedores que procesan por nosotros |
 
 ## Cobros en la versión de Play
