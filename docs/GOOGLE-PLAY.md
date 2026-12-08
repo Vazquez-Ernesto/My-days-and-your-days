@@ -17,7 +17,7 @@ se publica en GitHub Pages, la app de Play se actualiza sola.
 | Versión de Play sin Mercado Pago | ✅ |
 | Cobros en la web con Mercado Pago (producción) | ✅ activos — ver [`PRODUCCION.md`](PRODUCCION.md#mercado-pago) |
 | Mail de contacto en la ficha y en la política | ✅ `ernestoalexisvazquez@gmail.com` (en la política, la presentación y la ficha) |
-| Dominio para `assetlinks.json` (paso 0) | ⏳ elegido: **opción A**, repo `Vazquez-Ernesto.github.io` (falta crearlo; el `assetlinks.json` se completa en el paso 3) |
+| Dominio para `assetlinks.json` (paso 0) | ✅ repo [`Vazquez-Ernesto.github.io`](https://github.com/Vazquez-Ernesto/Vazquez-Ernesto.github.io) publicado con `.nojekyll`; `/.well-known/assetlinks.json` responde `[]` y la raíz redirige a la app. Falta completarlo en el paso 3 |
 | Cuenta de Play Console | ⏳ |
 | Testers para la prueba cerrada (12+) | ⏳ buscando |
 | Paquete `.aab` con PWABuilder (paso 1) | ⏳ |
