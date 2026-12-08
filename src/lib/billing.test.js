@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { formatArs, formatUsd, yearlySaving, isReturnFromCheckout, planFromServer, billingSummary, safeCheckoutUrl } from './billing.js';
+import { formatArs, formatUsd, yearlySaving, isReturnFromCheckout, planFromServer, billingSummary, safeCheckoutUrl, billingOf, canWithdraw } from './billing.js';
 
 const prices = { enabled: true, trialDays: 7, monthly: { usd: 2.99, ars: 4485 }, yearly: { usd: 19.99, ars: 29985 } };
 
@@ -25,7 +25,18 @@ describe('suscripción Premium', () => {
     expect(planFromServer({ enabled: false }, null)).toBeNull();
     expect(planFromServer(prices, null)).toEqual({ plan: 'free', billing: null });
     expect(planFromServer(prices, { plan: 'premium', status: 'authorized', period: 'MONTHLY', nextPaymentAt: '2026-12-22T12:00:00Z', amountArs: 4485 }))
-      .toEqual({ plan: 'premium', billing: { status: 'authorized', period: 'MONTHLY', nextPaymentAt: '2026-12-22T12:00:00Z', amountArs: 4485 } });
+      .toEqual({ plan: 'premium', billing: { status: 'authorized', period: 'MONTHLY', nextPaymentAt: '2026-12-22T12:00:00Z', amountArs: 4485,
+        withdrawUntil: null, withdrawn: false } });
+  });
+
+  it('botón de arrepentimiento: solo dentro de los 10 días y si no se arrepintió ya', () => {
+    const now = Date.parse('2026-12-08T12:00:00Z');
+    const billing = billingOf({ status: 'authorized', withdrawUntil: '2026-12-10T12:00:00Z', withdrawn: false });
+    expect(canWithdraw(billing, now)).toBe(true);
+    expect(canWithdraw(billing, Date.parse('2026-12-10T12:00:00Z'))).toBe(false); // vencido
+    expect(canWithdraw({ ...billing, withdrawn: true }, now)).toBe(false);
+    expect(canWithdraw(billingOf({ status: 'authorized' }), now)).toBe(false);    // el servidor no lo ofrece
+    expect(canWithdraw(null, now)).toBe(false);
   });
 
   it('solo redirige a links https de Mercado Pago', () => {
@@ -44,5 +55,6 @@ describe('suscripción Premium', () => {
     expect(billingSummary({ status: 'authorized', period: 'YEARLY', nextPaymentAt: 'x' }, fmt)).toBe('Plan anual · se renueva el 22 de diciembre');
     expect(billingSummary({ status: 'cancelled', period: 'MONTHLY', nextPaymentAt: 'x' }, fmt)).toBe('Cancelada · tenés Premium hasta el 22 de diciembre');
     expect(billingSummary(null, fmt)).toBeNull();
+    expect(billingSummary({ status: 'cancelled', withdrawn: true, nextPaymentAt: 'x' }, fmt)).toBe('Te arrepentiste de la compra: no se cobra más');
   });
 });

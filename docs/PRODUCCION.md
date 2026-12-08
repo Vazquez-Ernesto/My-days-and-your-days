@@ -109,6 +109,33 @@ Crear código**, y en el teléfono nuevo **Premium → ¿Ya tenés Premium en ot
 solo el hash del código, que sirve una vez. Si perdió el código pero tiene el teléfono viejo, crea otro.
 Si perdió el teléfono y el código, puede cancelar desde su cuenta de Mercado Pago y suscribirse de nuevo.
 
+### Botón de arrepentimiento (Ley 24.240 art. 34, Res. 424/2020)
+- Está en **Hoy** (pantalla principal), **Ajustes**, **Premium**, en la presentación (`…/?accion=arrepentimiento`)
+  y en `…/privacidad/#arrepentimiento`. No pide registrarse.
+- Dentro de los **10 días corridos** desde que se activó la suscripción: el servidor la cancela en Mercado Pago,
+  devuelve **todos** los cobros (`POST /v1/payments/{id}/refunds`), termina Premium en el momento y le da a la persona
+  un **código de trámite** (`ARR-XXXX-XXXX`). Pedirlo de nuevo devuelve el mismo código.
+- Si Mercado Pago no deja cancelar, no cambia nada y la persona reintenta. Si cancela pero **la devolución falla**,
+  el pedido queda con devolución **PENDIENTE**: hacela a mano y marcala (ver abajo). Tenés 24 horas para avisarle.
+- **Sin el teléfono de la compra**: la persona te escribe por mail (el link ya arma el asunto). Respondé dentro de
+  las 24 horas con un código de trámite (podés usar `ARR-` + la fecha), cancelá la suscripción desde tu panel de
+  Mercado Pago (buscando por su mail) y devolvé los cobros desde el detalle de cada pago.
+
+**Devoluciones pendientes** (PowerShell):
+```powershell
+Invoke-RestMethod https://mydays-server.onrender.com/api/admin/withdrawals -Headers @{ Authorization = "Bearer TU_ADMIN_TOKEN" }
+```
+Cada una trae `code` y `mpPreapprovalId`: en Mercado Pago → Suscripciones, buscá esa suscripción, devolvé sus pagos
+y después marcala como hecha:
+```powershell
+Invoke-RestMethod -Method Post https://mydays-server.onrender.com/api/admin/withdrawals/ARR-XXXX-XXXX/refunded -Headers @{ Authorization = "Bearer TU_ADMIN_TOKEN" }
+```
+Las métricas muestran `withdrawalsLast30Days` y `pendingRefunds` (si es mayor a 0, hay algo para hacer).
+
+> La API de facturas de Mercado Pago (`/authorized_payments/search`) todavía no se probó con un cobro real:
+> en la primera prueba de punta a punta, arrepentite **después** del primer cobro y confirmá que llegue la devolución.
+> Si no la encuentra, el pedido queda PENDIENTE (nunca se da por devuelto algo que no se devolvió).
+
 ### En Google Play
 La versión de Play **no ofrece Mercado Pago** (Google exige su sistema de cobro). Ver [`GOOGLE-PLAY.md`](GOOGLE-PLAY.md).
 

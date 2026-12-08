@@ -3,7 +3,8 @@
 // piden Google Play y Mercado Pago. Así las dos versiones nunca se desfasan.
 //
 // Formato de cada bloque: un texto es un párrafo; { list: [...] } una lista; { h3 } un subtítulo;
-// { note } una aclaración en letra chica; { email } un link para escribirnos.
+// { note } una aclaración en letra chica; { email } un link para escribirnos
+// ({ email, subjectLink: true }: el mail ya armado para pedir el arrepentimiento).
 // Dentro de un texto, **así** va en negrita.
 
 export const LEGAL_UPDATED = '8 de diciembre de 2026';
@@ -20,8 +21,19 @@ export const SUBSCRIPTION_TERMS = [
   'Los primeros 7 días son de prueba sin cargo (una sola vez por teléfono).',
   'Se renueva sola hasta que la canceles. Podés cancelarla cuando quieras desde Ajustes; Premium sigue hasta el final del período ya pagado.',
   'Si cambiás de teléfono, la pasás al nuevo con un código de recuperación (Premium → Si cambiás de teléfono), sin crear una cuenta.',
-  'Tenés 10 días corridos desde la contratación para arrepentirte y pedir la devolución (Ley 24.240 de Defensa del Consumidor).',
+  'Tenés 10 días corridos desde la contratación para arrepentirte con el botón de arrepentimiento (en Hoy, Ajustes o Premium): '
+    + 'se cancela la suscripción, termina Premium y te devolvemos todo lo cobrado (Ley 24.240, art. 34).',
 ];
+
+/** Mail para pedir el arrepentimiento sin el teléfono de la compra (Res. 424/2020: sin registrarse). */
+export function withdrawalMailto(email = CONTACT_EMAIL) {
+  const subject = 'Botón de arrepentimiento - My Days Premium';
+  const body = 'Hola, quiero arrepentirme de la compra de My Days Premium.\n\n'
+    + 'Mail de mi cuenta de Mercado Pago: \n'
+    + 'Fecha aproximada de la compra: \n\n'
+    + 'Gracias.';
+  return `mailto:${email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+}
 
 export const LEGAL_SECTIONS = [
   {
@@ -56,6 +68,22 @@ export const LEGAL_SECTIONS = [
         + '(plan, monto, próxima fecha de cobro y su número en Mercado Pago). El mail que escribís al pagar se lo pasamos a Mercado Pago y no lo guardamos.',
       'Si creás un **código para recuperar Premium** en otro teléfono, guardamos solo una huella del código (no el código): '
         + 'con ella reconocemos el código cuando lo escribís y no sirve para saber cuál es. Sirve una sola vez.',
+    ],
+  },
+  {
+    id: 'arrepentimiento', title: 'Botón de arrepentimiento',
+    blocks: [
+      'Si contrataste Premium, tenés **10 días corridos** para arrepentirte, sin dar explicaciones y sin costo '
+        + '(Ley 24.240, art. 34, y Resolución 424/2020).',
+      { list: [
+        '**Desde la app**: Ajustes → Botón de arrepentimiento (también está en Hoy y en Premium). Se cancela la suscripción en '
+          + 'Mercado Pago, termina Premium en el momento, te devolvemos todo lo cobrado y te damos un código de trámite.',
+        '**Sin el teléfono de la compra**: escribinos desde este link con el mail de tu cuenta de Mercado Pago. '
+          + 'Te respondemos con el código de trámite dentro de las 24 horas.',
+      ] },
+      { email: CONTACT_EMAIL, subjectLink: true },
+      { note: 'La devolución la hace Mercado Pago al mismo medio de pago; puede tardar lo que tarde tu banco o tarjeta en reflejarla. '
+        + 'Guardamos el pedido (código de trámite, fecha y número de suscripción en Mercado Pago) para poder terminar la devolución.' },
     ],
   },
   {
@@ -120,6 +148,7 @@ export function blockHtml(b) {
   if (b.list) return `<ul>${b.list.map(listItem).join('')}</ul>`;
   if (b.h3) return `<h3>${escape(b.h3)}</h3>`;
   if (b.note) return `<p class="note">${inlineHtml(b.note)}</p>`;
+  if (b.email && b.subjectLink) return `<p><a href="${escape(withdrawalMailto(b.email))}">Pedir el arrepentimiento por mail</a></p>`;
   if (b.email) return `<p><a href="mailto:${escape(b.email)}">${escape(b.email)}</a></p>`;
   return '';
 }

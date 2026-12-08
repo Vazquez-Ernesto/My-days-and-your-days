@@ -12,6 +12,7 @@ const Me = lazy(() => import('./screens/Me.jsx'));
 const Reminders = lazy(() => import('./screens/Reminders.jsx'));
 const Settings = lazy(() => import('./screens/Settings.jsx'));
 const Plans = lazy(() => import('./screens/Plans.jsx'));
+const Withdrawal = lazy(() => import('./components/Withdrawal.jsx'));
 const InviteSheet = lazy(() => import('./components/InviteSheet.jsx'));
 const Quiz = lazy(() => import('./screens/Quiz.jsx'));
 const PartnerHome = lazy(() => import('./screens/partner/PartnerHome.jsx'));
@@ -87,6 +88,9 @@ export default function App() {
   const [showInvite, setShowInvite] = useState(false);
   const [showPreview, setShowPreview] = useState(false);
   const [showQuiz, setShowQuiz] = useState(false);
+  // botón de arrepentimiento: también se abre con ./?accion=arrepentimiento (link de la presentación),
+  // aunque el teléfono no haya pasado la bienvenida (Res. 424/2020: sin registrarse)
+  const [showWithdrawal, setShowWithdrawal] = useState(() => readAction() === 'arrepentimiento');
   useTheme(state.settings.theme);
   useReminderNotifications();
   const { syncNow, error: syncError } = useCloudSync();
@@ -96,7 +100,7 @@ export default function App() {
   useEffect(() => {
     if (!state.onboarded) return;
     const action = readAction();
-    if (!action) return;
+    if (!action || action === 'arrepentimiento') return;
     clearAction();
     if (action === 'calendario') setTab('calendar');
     if (action === 'registrar' && state.role !== 'partner') setLogDate(today);
@@ -110,7 +114,13 @@ export default function App() {
     return () => document.removeEventListener('visibilitychange', onVisible);
   }, []);
 
-  if (!state.onboarded) return <div className="app"><Suspense fallback={<Loading />}><Onboarding /></Suspense></div>;
+  const closeWithdrawal = () => {
+    setShowWithdrawal(false);
+    if (readAction() === 'arrepentimiento') clearAction();
+  };
+  const withdrawal = showWithdrawal && <Suspense fallback={null}><Withdrawal onClose={closeWithdrawal} /></Suspense>;
+
+  if (!state.onboarded) return <div className="app"><Suspense fallback={<Loading />}><Onboarding /></Suspense>{withdrawal}</div>;
   if (state.settings.pin && can('pinLock') && !unlocked) {
     return <div className="app"><PinLock pin={state.settings.pin} onUnlock={() => setUnlocked(true)} /></div>;
   }
@@ -119,7 +129,7 @@ export default function App() {
   const nav = {
     onLog: setLogDate, onUpgrade: () => setShowPlans(true), onSettings: () => setShowSettings(true),
     onInvite: () => setShowInvite(true), onPreview: () => setShowPreview(true), onSync: syncNow, syncError,
-    onQuiz: () => setShowQuiz(true),
+    onQuiz: () => setShowQuiz(true), onWithdraw: () => setShowWithdrawal(true),
   };
   const screens = isPartner ? {
     home: <PartnerHome snapshot={state.partner.snapshot} {...nav} />,
@@ -158,9 +168,11 @@ export default function App() {
           </button>
         ))}
       </nav>
+      {withdrawal}
       {logDate && <DayLogSheet key={logDate} date={logDate} onClose={() => setLogDate(null)} />}
       <Suspense fallback={null}>
-        {showPlans && <Plans onClose={() => setShowPlans(false)} returning={billing.returning} onRefresh={billing.refresh} />}
+        {showPlans && <Plans onClose={() => setShowPlans(false)} returning={billing.returning} onRefresh={billing.refresh}
+          onWithdraw={() => setShowWithdrawal(true)} />}
         {showInvite && <InviteSheet onClose={() => setShowInvite(false)} />}
       </Suspense>
     </div>

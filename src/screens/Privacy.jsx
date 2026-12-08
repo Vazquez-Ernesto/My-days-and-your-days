@@ -1,5 +1,5 @@
 import Header from '../components/Header.jsx';
-import { LEGAL_SECTIONS, LEGAL_SUMMARY, LEGAL_UPDATED, SUBSCRIPTION_TERMS, inlineParts } from '../lib/legal.js';
+import { LEGAL_SECTIONS, LEGAL_SUMMARY, LEGAL_UPDATED, SUBSCRIPTION_TERMS, inlineParts, withdrawalMailto } from '../lib/legal.js';
 
 /** Texto con **negritas** (ver src/lib/legal.js). */
 function Inline({ text }) {
@@ -11,6 +11,7 @@ function Block({ block }) {
   if (block.list) return <ul>{block.list.map((li) => <li key={li}><Inline text={li} /></li>)}</ul>;
   if (block.h3) return <h3>{block.h3}</h3>;
   if (block.note) return <p className="muted small"><Inline text={block.note} /></p>;
+  if (block.email && block.subjectLink) return <p><a href={withdrawalMailto(block.email)}>Pedir el arrepentimiento por mail</a></p>;
   if (block.email) return <p><a href={`mailto:${block.email}`}>{block.email}</a></p>;
   return null;
 }

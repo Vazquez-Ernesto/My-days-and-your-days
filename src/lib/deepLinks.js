@@ -1,5 +1,5 @@
 // Links directos a una acción de la app (atajos del ícono, notificaciones): ./?accion=registrar
-export const ACTIONS = ['registrar', 'calendario'];
+export const ACTIONS = ['registrar', 'calendario', 'arrepentimiento'];
 
 /** Lee la acción pedida en la URL (o null). */
 export function readAction(search = window.location.search) {

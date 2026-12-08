@@ -22,4 +22,23 @@ class HttpMercadoPagoTest {
     void una_fecha_rara_no_rompe_nada() {
         assertThat(HttpMercadoPago.parse(Map.of("id", "x", "status", "pending", "next_payment_date", "mañana")).nextPaymentAt()).isNull();
     }
+
+    @Test
+    void lee_los_cobros_de_la_suscripcion() {
+        var cobros = HttpMercadoPago.parsePayments(Map.of("results", java.util.List.of(
+                Map.of("transaction_amount", 4485, "payment", Map.of("id", 123L, "status", "approved")),
+                Map.of("transaction_amount", "4485.00", "payment", Map.of("id", 124L, "status", "refunded")),
+                Map.of("transaction_amount", 4485, "status", "scheduled")))); // factura futura, sin cobro
+        assertThat(cobros).extracting(MercadoPago.Payment::id).containsExactly("123", "124");
+        assertThat(cobros.get(0).charged()).isTrue();
+        assertThat(cobros.get(1).charged()).isFalse();
+        assertThat(cobros.get(1).amountArs()).isEqualByComparingTo("4485");
+        assertThat(HttpMercadoPago.parsePayments(Map.of())).isEmpty();
+    }
+
+    @Test
+    void lo_cobrado_segun_mercado_pago() {
+        assertThat(HttpMercadoPago.chargedAmount(Map.of("summarized", Map.of("charged_amount", 8970)))).isEqualByComparingTo("8970");
+        assertThat(HttpMercadoPago.chargedAmount(Map.of("id", "x"))).isEqualByComparingTo("0");
+    }
 }

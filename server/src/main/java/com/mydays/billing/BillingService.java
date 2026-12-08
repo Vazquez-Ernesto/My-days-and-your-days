@@ -29,20 +29,31 @@ public class BillingService {
     private final BillingProperties props;
     private final MercadoPago mp;
     private final SubscriptionRepository subs;
+    private final WithdrawalRepository withdrawals;
     private final Clock clock;
 
-    public BillingService(BillingProperties props, MercadoPago mp, SubscriptionRepository subs, Clock clock) {
+    public BillingService(BillingProperties props, MercadoPago mp, SubscriptionRepository subs,
+                          WithdrawalRepository withdrawals, Clock clock) {
         this.props = props;
         this.mp = mp;
         this.subs = subs;
+        this.withdrawals = withdrawals;
         this.clock = clock;
     }
 
     public record Price(BigDecimal usd, BigDecimal ars) { }
     public record Prices(boolean enabled, int trialDays, Price monthly, Price yearly) { }
-    public record Status(String plan, String status, BillingPeriod period, Instant nextPaymentAt, BigDecimal amountArs) {
-        static final Status FREE = new Status("free", null, null, null, null);
+    /**
+     * Estado del plan. withdrawUntil: hasta cuándo se puede usar el botón de arrepentimiento (null si ya no);
+     * withdrawn: si se arrepintió de esta suscripción.
+     */
+    public record Status(String plan, String status, BillingPeriod period, Instant nextPaymentAt, BigDecimal amountArs,
+                         Instant withdrawUntil, boolean withdrawn) {
+        static final Status FREE = new Status("free", null, null, null, null, null, false);
     }
+
+    /** Resultado del botón de arrepentimiento: el código de trámite y qué pasó con la plata. */
+    public record WithdrawalResult(String code, Withdrawal.Refund refund, BigDecimal refundedArs, Status subscription) { }
 
     public Prices prices() {
         return new Prices(props.enabled(), props.trialDays(),
@@ -147,6 +158,80 @@ public class BillingService {
         return view(sub, now);
     }
 
+    /**
+     * Botón de arrepentimiento (Ley 24.240 art. 34, Res. 424/2020): dentro de los 10 días corridos desde que
+     * se activó, cancela la suscripción en Mercado Pago, devuelve todo lo cobrado y termina Premium ya mismo.
+     * Si Mercado Pago no deja cancelar, no cambia nada (la persona reintenta). Si cancela pero la devolución
+     * falla, el pedido queda con la devolución PENDIENTE para hacerla a mano (aparece en /api/admin/withdrawals).
+     * Pedirlo dos veces devuelve el mismo trámite.
+     */
+    @Transactional
+    public WithdrawalResult withdraw(UUID deviceId) {
+        Instant now = clock.instant();
+        List<Subscription> all = subs.findByDeviceIdOrderByCreatedAtDesc(deviceId);
+        Optional<Subscription> candidate = all.stream().filter(s -> s.withdrawableUntil().isPresent()).findFirst();
+        if (candidate.isEmpty()) {
+            return all.stream().filter(s -> s.getWithdrawnAt() != null).findFirst()
+                    .flatMap(s -> withdrawals.findBySubscriptionId(s.getId()).map(w -> result(w, s, now)))
+                    .orElseThrow(() -> ApiException.notFound("NO_SUBSCRIPTION", "No hay una compra de Premium en este teléfono"));
+        }
+        Subscription sub = candidate.get();
+        if (!now.isBefore(sub.withdrawableUntil().orElseThrow())) {
+            throw ApiException.conflict("WITHDRAWAL_EXPIRED", "Ya pasaron los 10 días para arrepentirse. Podés cancelar la suscripción.");
+        }
+        if (sub.isOpen() && sub.getMpPreapprovalId() != null) sub.apply(mp.cancel(sub.getMpPreapprovalId()), now);
+        Refunded refunded = refundAll(sub);
+        sub.withdraw(now);
+        Withdrawal w = withdrawals.save(new Withdrawal(newWithdrawalCode(), sub, refunded.refund(), refunded.amount(), now));
+        log.info("Arrepentimiento {}: devolución {}", w.getCode(), w.getRefund());
+        return result(w, sub, now);
+    }
+
+    private record Refunded(Withdrawal.Refund refund, BigDecimal amount) { }
+
+    private Refunded refundAll(Subscription sub) {
+        if (sub.getMpPreapprovalId() == null) return new Refunded(Withdrawal.Refund.NOTHING_CHARGED, BigDecimal.ZERO);
+        try {
+            List<MercadoPago.Payment> charged = mp.payments(sub.getMpPreapprovalId()).stream().filter(MercadoPago.Payment::charged).toList();
+            BigDecimal total = BigDecimal.ZERO;
+            for (MercadoPago.Payment p : charged) {
+                mp.refund(p.id());
+                total = total.add(p.amountArs());
+            }
+            return new Refunded(charged.isEmpty() ? Withdrawal.Refund.NOTHING_CHARGED : Withdrawal.Refund.REFUNDED, total);
+        } catch (ApiException e) {
+            log.warn("Devolución pendiente de la suscripción {}: {}", sub.getId(), e.getMessage());
+            return new Refunded(Withdrawal.Refund.PENDING, BigDecimal.ZERO);
+        }
+    }
+
+    private String newWithdrawalCode() {
+        String code;
+        do {
+            code = "ARR-" + RecoveryCodes.groups(8);
+        } while (withdrawals.findByCode(code).isPresent());
+        return code;
+    }
+
+    private static WithdrawalResult result(Withdrawal w, Subscription sub, Instant now) {
+        return new WithdrawalResult(w.getCode(), w.getRefund(), w.getRefundedArs(), view(sub, now));
+    }
+
+    /** Devoluciones que quedaron pendientes (para hacerlas a mano desde Mercado Pago). */
+    @Transactional(readOnly = true)
+    public List<Withdrawal> pendingRefunds() {
+        return withdrawals.findByRefundOrderByRequestedAtAsc(Withdrawal.Refund.PENDING);
+    }
+
+    /** Marca como hecha una devolución pendiente que se hizo a mano. */
+    @Transactional
+    public Withdrawal markRefunded(String code) {
+        Withdrawal w = withdrawals.findByCode(code)
+                .orElseThrow(() -> ApiException.notFound("NOT_FOUND", "No existe ese trámite"));
+        w.markRefunded(clock.instant());
+        return w;
+    }
+
     private static ApiException invalidCode() {
         return ApiException.notFound("RECOVERY_CODE_INVALID", "Ese código no corresponde a una suscripción activa");
     }
@@ -200,8 +285,9 @@ public class BillingService {
     }
 
     private static Status view(Subscription sub, Instant now) {
+        Instant withdrawUntil = sub.withdrawableUntil().filter(now::isBefore).orElse(null);
         return new Status(sub.grantsPremium(now) ? "premium" : "free", sub.getStatus(), sub.getPeriod(),
-                sub.getNextPaymentAt(), sub.getAmountArs());
+                sub.getNextPaymentAt(), sub.getAmountArs(), withdrawUntil, sub.getWithdrawnAt() != null);
     }
 
     private static Optional<UUID> parseUuid(String s) {

@@ -17,8 +17,13 @@ final class RecoveryCodes {
 
     /** Un código nuevo, por ejemplo "K7QM-2XWD-PH4T-9RNC-B6YE". */
     static String generate() {
-        StringBuilder sb = new StringBuilder(LENGTH + LENGTH / 4);
-        for (int i = 0; i < LENGTH; i++) {
+        return groups(LENGTH);
+    }
+
+    /** {@code length} caracteres al azar del alfabeto, en grupos de 4 separados por guiones. */
+    static String groups(int length) {
+        StringBuilder sb = new StringBuilder(length + length / 4);
+        for (int i = 0; i < length; i++) {
             if (i > 0 && i % 4 == 0) sb.append('-');
             sb.append(ALPHABET.charAt(RANDOM.nextInt(ALPHABET.length())));
         }

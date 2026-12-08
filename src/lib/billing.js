@@ -39,6 +39,17 @@ export function isReturnFromCheckout(loc = window.location) {
   return loc.hash.startsWith('#premium') || new URLSearchParams(loc.search).has('preapproval_id');
 }
 
+/** Lo que guardamos de la suscripción (respuesta de /api/billing/me). */
+export const billingOf = (me) => ({
+  status: me.status, period: me.period, nextPaymentAt: me.nextPaymentAt, amountArs: me.amountArs,
+  withdrawUntil: me.withdrawUntil ?? null, withdrawn: Boolean(me.withdrawn),
+});
+
+/** ¿Todavía puede usar el botón de arrepentimiento? (10 días corridos desde que contrató) */
+export function canWithdraw(billing, now = Date.now()) {
+  return Boolean(billing?.withdrawUntil) && !billing.withdrawn && new Date(billing.withdrawUntil).getTime() > now;
+}
+
 /**
  * Traduce la respuesta del servidor al estado que guarda la app.
  * Si los pagos no están habilitados, no tocamos el plan (modo demo).
@@ -47,15 +58,14 @@ export function planFromServer(prices, me) {
   if (!prices?.enabled) return null;
   return {
     plan: me?.plan === 'premium' ? 'premium' : 'free',
-    billing: me?.status
-      ? { status: me.status, period: me.period, nextPaymentAt: me.nextPaymentAt, amountArs: me.amountArs }
-      : null,
+    billing: me?.status ? billingOf(me) : null,
   };
 }
 
 /** Texto del estado de la suscripción para Ajustes y la pantalla de planes. */
 export function billingSummary(billing, formatDate) {
   if (!billing) return null;
+  if (billing.withdrawn) return 'Te arrepentiste de la compra: no se cobra más';
   const when = billing.nextPaymentAt ? formatDate(billing.nextPaymentAt) : null;
   const period = billing.period === 'YEARLY' ? 'anual' : 'mensual';
   switch (billing.status) {

@@ -128,6 +128,25 @@ for (const theme of ['light', 'dark']) {
       await audit(page, 'Recuperar Premium');
     });
 
+    test('botón de arrepentimiento: confirmar y código de trámite', async ({ page }) => {
+      const json = (body, status = 200) => ({ status, contentType: 'application/json', body: JSON.stringify(body) });
+      const premium = { plan: 'premium', status: 'authorized', period: 'MONTHLY', nextPaymentAt: '2026-12-22T12:00:00Z', amountArs: 4485, withdrawUntil: '2026-11-25T12:00:00Z' };
+      await page.route('http://localhost:8080/api/billing/prices', (r) => r.fulfill(json({ enabled: true, trialDays: 7, monthly: { usd: 2.99, ars: 4485 }, yearly: { usd: 19.99, ars: 29985 } })));
+      await page.route('http://localhost:8080/api/billing/me', (r) => r.fulfill(json(premium)));
+      await page.route('http://localhost:8080/api/billing/withdraw', (r) => r.fulfill(json({
+        code: 'ARR-K7QM-2XWD', refund: 'NOTHING_CHARGED', refundedArs: 0, subscription: { ...premium, plan: 'free', status: 'cancelled', withdrawUntil: null, withdrawn: true },
+      })));
+      await seed(page, { plan: 'premium', billing: premium, cloud: { token: 'tok', deviceId: 'dev' }, settings: { theme } });
+      await new App(page).goto();
+      await page.getByRole('button', { name: 'Botón de arrepentimiento' }).click();
+      await page.getByRole('button', { name: 'Arrepentirme de la compra' }).click();
+      await page.getByText('¿Compraste desde otro teléfono o ya no lo tenés?').click();
+      await audit(page, 'Arrepentimiento (confirmar)');
+      await page.getByRole('button', { name: 'Sí, arrepentirme' }).click();
+      await expect(page.getByLabel('Tu código de trámite')).toBeVisible();
+      await audit(page, 'Arrepentimiento (código de trámite)');
+    });
+
     test('nota de él para un día (editor)', async ({ page }) => {
       await seed(page, {
         role: 'partner', partner: { snapshot: { ...demoSnapshot(), demo: false } }, settings: { theme },

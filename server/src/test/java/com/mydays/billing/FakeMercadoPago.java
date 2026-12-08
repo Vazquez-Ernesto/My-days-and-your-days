@@ -13,6 +13,10 @@ public class FakeMercadoPago implements MercadoPago {
     public final List<NewPreapproval> created = new ArrayList<>();
     private final Map<String, Preapproval> byId = new HashMap<>();
     public boolean down = false;
+    /** Simula que Mercado Pago no deja devolver (la devolución queda pendiente, para hacerla a mano). */
+    public boolean refundsDown = false;
+    private final Map<String, List<Payment>> paymentsById = new HashMap<>();
+    public final List<String> refunded = new ArrayList<>();
 
     @Override
     public synchronized Preapproval create(NewPreapproval r) {
@@ -36,6 +40,29 @@ public class FakeMercadoPago implements MercadoPago {
     public synchronized Preapproval cancel(String id) {
         Preapproval p = get(id);
         return set(id, CANCELLED, p.nextPaymentAt());
+    }
+
+    @Override
+    public synchronized List<Payment> payments(String preapprovalId) {
+        failIfDown();
+        return List.copyOf(paymentsById.getOrDefault(preapprovalId, List.of()));
+    }
+
+    @Override
+    public synchronized void refund(String paymentId) {
+        failIfDown();
+        if (refundsDown) throw new ApiException(HttpStatus.BAD_GATEWAY, "PAYMENT_PROVIDER_ERROR", "no deja devolver");
+        refunded.add(paymentId);
+        paymentsById.replaceAll((pre, list) -> list.stream()
+                .map(p -> p.id().equals(paymentId) ? new Payment(p.id(), "refunded", p.amountArs()) : p)
+                .collect(java.util.stream.Collectors.toCollection(ArrayList::new)));
+    }
+
+    /** Simula un cobro aprobado de la suscripción. Devuelve el id del cobro. */
+    public synchronized String charge(String preapprovalId, java.math.BigDecimal amountArs) {
+        String paymentId = "pay_" + java.util.UUID.randomUUID();
+        paymentsById.computeIfAbsent(preapprovalId, k -> new ArrayList<>()).add(new Payment(paymentId, "approved", amountArs));
+        return paymentId;
     }
 
     /** Simula lo que pasa en Mercado Pago (la persona pagó, se canceló desde su app, etc.). */

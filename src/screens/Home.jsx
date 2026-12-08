@@ -8,6 +8,7 @@ import QuizCard from '../components/QuizCard.jsx';
 import Header from '../components/Header.jsx';
 import Icon from '../components/Icons.jsx';
 import { PremiumPromo } from '../components/Premium.jsx';
+import { API_URL } from '../lib/config.js';
 import Mascot, { PHASE_MOOD } from '../components/Mascot.jsx';
 import { PHASES, startPeriod, endPeriod, pregnancyChance, nextFertileWindow } from '../lib/cycle.js';
 import { formatLong, formatShort, formatWeekday, diffDays } from '../lib/dates.js';
@@ -58,7 +59,7 @@ function ringText(summary) {
   return { big: `${n}`, small: n === 1 ? 'día para tu período' : 'días para tu período' };
 }
 
-export default function Home({ onUpgrade, onSettings, onQuiz, onLog, syncError }) {
+export default function Home({ onUpgrade, onSettings, onQuiz, onLog, onWithdraw, syncError }) {
   const { state, summary, predictions, periods, today, averages, setPeriodDays } = useStore();
 
   const periodStarted = () => setPeriodDays(startPeriod(state.periodDays, today, averages.periodLength));
@@ -159,6 +160,9 @@ export default function Home({ onUpgrade, onSettings, onQuiz, onLog, syncError }
         </ul>
         <p className="disclaimer">Las predicciones son estimaciones y no sirven como método anticonceptivo.</p>
       </div>
+
+      {/* Res. 424/2020: el botón de arrepentimiento tiene que estar en la pantalla principal */}
+      {API_URL && <button type="button" className="btn btn--soft btn--small withdraw-link" onClick={onWithdraw}>Botón de arrepentimiento</button>}
     </section>
   );
 }

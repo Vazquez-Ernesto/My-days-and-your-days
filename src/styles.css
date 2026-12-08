@@ -975,3 +975,12 @@ h1, h2, .card__title { font-weight: 800; }
 .copy__tip { font-size: 0.9rem; font-weight: 700; color: var(--primary-ink); opacity: 0; transition: opacity 0.2s; }
 .copy__tip:not(:empty) { opacity: 1; }
 @media (prefers-reduced-motion: reduce) { .copy__tip { transition: none; } }
+
+/* Botón de arrepentimiento: mismo diálogo que Planes, con el texto alineado a la izquierda */
+.withdrawal { text-align: left; }
+/* sobre el fondo rosado de los diálogos, el rojo no llega a 4,5:1: el botón lleva el fondo de tarjeta */
+.plans .btn--danger { background: var(--surface); }
+.withdrawal h1 { padding-right: 48px; } /* no queda debajo de la ✕ */
+.withdrawal__done { display: flex; flex-direction: column; gap: 12px; }
+.withdrawal a.btn { text-decoration: none; text-align: center; }
+.withdraw-link { align-self: center; }

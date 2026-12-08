@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { inlineParts, blockHtml, legalPageBody, LEGAL_SECTIONS, SUBSCRIPTION_TERMS, CONTACT_EMAIL } from './legal.js';
+import { inlineParts, blockHtml, legalPageBody, LEGAL_SECTIONS, SUBSCRIPTION_TERMS, CONTACT_EMAIL, withdrawalMailto } from './legal.js';
 
 describe('texto legal', () => {
   it('**negrita** en trozos', () => {
@@ -28,5 +28,15 @@ describe('texto legal', () => {
   it('no quedan ** sueltos (una negrita sin cerrar)', () => {
     const texts = LEGAL_SECTIONS.flatMap((s) => s.blocks).flatMap((b) => (typeof b === 'string' ? [b] : b.list ?? [b.note ?? b.email ?? '']));
     for (const t of texts) expect(t.split('**').length % 2, t).toBe(1);
+  });
+
+  it('el mail de arrepentimiento ya viene armado y la página pública lo enlaza', () => {
+    const link = withdrawalMailto();
+    expect(link.startsWith(`mailto:${CONTACT_EMAIL}?subject=`)).toBe(true);
+    const params = new URLSearchParams(link.split('?')[1]);
+    expect(params.get('subject')).toBe('Botón de arrepentimiento - My Days Premium');
+    expect(params.get('body')).toContain('Mail de mi cuenta de Mercado Pago');
+    expect(legalPageBody()).toContain('<section id="arrepentimiento"><h2>Botón de arrepentimiento</h2>');
+    expect(legalPageBody()).toContain('>Pedir el arrepentimiento por mail</a>');
   });
 });

@@ -28,7 +28,8 @@ public class MetricsService {
 
     public record Devices(long total, long last7Days, long last30Days, long withNotifications) { }
     public record Pairs(long active, long pendingInvites) { }
-    public record Subscriptions(Map<String, Long> byStatus, long monthly, long yearly, long newLast30Days, long cancelledLast30Days) { }
+    public record Subscriptions(Map<String, Long> byStatus, long monthly, long yearly, long newLast30Days, long cancelledLast30Days,
+                                long withdrawalsLast30Days, long pendingRefunds) { }
     public record Metrics(Instant at, Devices devices, Pairs pairs, Subscriptions subscriptions) { }
 
     @Transactional(readOnly = true)
@@ -54,7 +55,9 @@ public class MetricsService {
                 count("select count(*) from subscriptions where status = 'authorized' and billing_period = 'MONTHLY'"),
                 count("select count(*) from subscriptions where status = 'authorized' and billing_period = 'YEARLY'"),
                 count("select count(*) from subscriptions where created_at >= ?", d30),
-                count("select count(*) from subscriptions where status = 'cancelled' and updated_at >= ?", d30));
+                count("select count(*) from subscriptions where status = 'cancelled' and updated_at >= ?", d30),
+                count("select count(*) from withdrawals where requested_at >= ?", d30),
+                count("select count(*) from withdrawals where refund_status = 'PENDING'"));
         return new Metrics(now, devices, pairs, subs);
     }
 

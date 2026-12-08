@@ -1,19 +1,18 @@
 import { useEffect, useRef, useState } from 'react';
 import { useStore } from '../state/store.jsx';
 import { api, errorText } from '../lib/api.js';
+import { billingOf } from '../lib/billing.js';
 
 /**
  * Recuperar Premium en otro teléfono SIN cuenta: el teléfono que pagó crea un código (el servidor guarda
  * solo su hash) y el teléfono nuevo lo escribe. Así, si cambia de celular o borra la app, no pierde lo que pagó.
  */
 
-const billingOf = (me) => ({ status: me.status, period: me.period, nextPaymentAt: me.nextPaymentAt, amountArs: me.amountArs });
-
 /**
  * Botón de copiar (guía `copy-button`): texto visible como nombre, sin deshabilitarlo mientras muestra
  * el resultado, y un <output> (rol status) FUERA del botón que avisa "Copiado" o el error a todos por igual.
  */
-function CopyButton({ text, label }) {
+export function CopyButton({ text, label }) {
   const [message, setMessage] = useState('');
   const timer = useRef(null);
   useEffect(() => () => clearTimeout(timer.current), []);
