@@ -607,6 +607,7 @@ textarea, .input {
 .input--code { text-align: center; font-size: 1.3rem; font-weight: 800; letter-spacing: 0.15em; text-transform: uppercase; }
 .btn--link { color: var(--muted); font-weight: 600; padding: 8px; }
 .notice { font-size: 0.82rem; padding: 10px 12px; border-radius: 14px; background: color-mix(in oklab, var(--fertile) 18%, transparent); margin: 0; }
+output.notice { display: block; } /* <output> es inline por defecto */
 .chip--moment { padding: 8px 14px; }
 .desire { display: flex; flex-direction: column; gap: 6px; }
 .desire input[type='range'] { width: 100%; accent-color: var(--primary); }

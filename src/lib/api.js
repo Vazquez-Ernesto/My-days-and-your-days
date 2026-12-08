@@ -27,6 +27,7 @@ export const ERROR_TEXT = {
   PAYMENT_PROVIDER_ERROR: 'Mercado Pago no respondió bien. Probá de nuevo en un rato.',
   NO_SUBSCRIPTION: 'No hay una suscripción activa para cancelar.',
   RECOVERY_CODE_INVALID: 'Ese código no corresponde a una suscripción activa. Revisalo o creá uno nuevo en el otro teléfono.',
+  PURCHASE_NOT_FOUND: 'No encontramos esa compra en Google Play.',
   WITHDRAWAL_EXPIRED: 'Ya pasaron los 10 días para arrepentirte. Igual podés cancelar la suscripción y no se te cobra más.',
   VALIDATION_ERROR: 'Revisá los datos e intentá de nuevo.',
 };
@@ -79,6 +80,7 @@ export function createApi(baseUrl = API_URL, fetchImpl = (...args) => fetch(...a
     myBilling: (token) => request('/api/billing/me', { token }),
     cancelBilling: (token) => request('/api/billing/cancel', { method: 'POST', token }),
     withdrawBilling: (token) => request('/api/billing/withdraw', { method: 'POST', token }),
+    verifyPlay: (token, purchaseToken) => request('/api/billing/play/verify', { method: 'POST', token, body: { purchaseToken } }),
     recoveryCode: (token) => request('/api/billing/recovery-code', { method: 'POST', token }),
     recoverBilling: (token, code) => request('/api/billing/recover', { method: 'POST', token, body: { code } }),
     getMessages: (token, pairId, since) =>

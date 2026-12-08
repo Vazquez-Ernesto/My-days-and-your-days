@@ -31,11 +31,16 @@ public class BillingService {
     private final SubscriptionRepository subs;
     private final WithdrawalRepository withdrawals;
     private final ExchangeRates rates;
+    private final PlayBilling play;
+    private final PlayProperties playProps;
     private final Clock clock;
 
-    public BillingService(BillingProperties props, MercadoPago mp, SubscriptionRepository subs,
-                          WithdrawalRepository withdrawals, ExchangeRates rates, Clock clock) {
+    @SuppressWarnings("java:S107") // son las dependencias del servicio de cobros; agruparlas no lo haría más claro
+    BillingService(BillingProperties props, MercadoPago mp, SubscriptionRepository subs, WithdrawalRepository withdrawals,
+                   ExchangeRates rates, PlayBilling play, PlayProperties playProps, Clock clock) {
         this.props = props;
+        this.play = play;
+        this.playProps = playProps;
         this.rates = rates;
         this.mp = mp;
         this.subs = subs;
@@ -44,15 +49,19 @@ public class BillingService {
     }
 
     public record Price(BigDecimal usd, BigDecimal ars) { }
+
+    /** Cobro dentro de la app de Google Play: si está habilitado y los ids de los productos (los precios los da Google). */
+    public record PlayInfo(boolean enabled, String monthly, String yearly) { }
+
     /** rate: la cotización usada (null si no hay ninguna: entonces no se vende). */
-    public record Prices(boolean enabled, int trialDays, Price monthly, Price yearly, ExchangeRates.Rate rate) { }
+    public record Prices(boolean enabled, int trialDays, Price monthly, Price yearly, ExchangeRates.Rate rate, PlayInfo play) { }
     /**
      * Estado del plan. withdrawUntil: hasta cuándo se puede usar el botón de arrepentimiento (null si ya no);
      * withdrawn: si se arrepintió de esta suscripción.
      */
     public record Status(String plan, String status, BillingPeriod period, Instant nextPaymentAt, BigDecimal amountArs,
-                         Instant withdrawUntil, boolean withdrawn) {
-        static final Status FREE = new Status("free", null, null, null, null, null, false);
+                         Instant withdrawUntil, boolean withdrawn, String provider) {
+        static final Status FREE = new Status("free", null, null, null, null, null, false, null);
     }
 
     /** Resultado del botón de arrepentimiento: el código de trámite y qué pasó con la plata. */
@@ -63,7 +72,20 @@ public class BillingService {
         return new Prices(selling(), props.trialDays(),
                 new Price(props.monthlyUsd(), rate == null ? null : props.ars(BillingPeriod.MONTHLY, rate.arsPerUsd())),
                 new Price(props.yearlyUsd(), rate == null ? null : props.ars(BillingPeriod.YEARLY, rate.arsPerUsd())),
-                rate);
+                rate, new PlayInfo(play.enabled(), playProps.monthlyProduct(), playProps.yearlyProduct()));
+    }
+
+    /** La app de Google Play compró o restauró una suscripción: se verifica con Google y queda en este teléfono. */
+    @Transactional
+    public Status verifyPlay(UUID deviceId, String purchaseToken) {
+        Instant now = clock.instant();
+        return view(play.verify(deviceId, purchaseToken, now), now);
+    }
+
+    /** Aviso de Google Play (RTDN). */
+    @Transactional
+    public void onPlayNotification(String purchaseToken) {
+        play.onNotification(purchaseToken, clock.instant());
     }
 
     /** Se vende si está Mercado Pago y hay una cotización para pasar el precio a pesos. */
@@ -118,7 +140,8 @@ public class BillingService {
         Subscription sub = current(deviceId, now)
                 .filter(s -> MercadoPago.AUTHORIZED.equals(s.getStatus()) || MercadoPago.PAUSED.equals(s.getStatus()))
                 .orElseThrow(() -> ApiException.notFound("NO_SUBSCRIPTION", "No hay una suscripción activa para cancelar"));
-        sub.apply(mp.cancel(sub.getMpPreapprovalId()), now);
+        if (sub.isPlay()) play.cancel(sub, now);
+        else sub.apply(mp.cancel(sub.getMpPreapprovalId()), now);
         return view(sub, now);
     }
 
@@ -130,8 +153,10 @@ public class BillingService {
     public void cancelBeforeDeletion(UUID deviceId) {
         subs.findByDeviceIdOrderByCreatedAtDesc(deviceId).stream()
                 .filter(Subscription::isOpen)
-                .filter(s -> s.getMpPreapprovalId() != null && props.enabled())
-                .forEach(s -> s.apply(mp.cancel(s.getMpPreapprovalId()), clock.instant()));
+                .forEach(s -> {
+                    if (s.isPlay() && play.enabled()) play.cancel(s, clock.instant());
+                    else if (s.getMpPreapprovalId() != null && props.enabled()) s.apply(mp.cancel(s.getMpPreapprovalId()), clock.instant());
+                });
     }
 
     /**
@@ -190,8 +215,13 @@ public class BillingService {
         if (!now.isBefore(sub.withdrawableUntil().orElseThrow())) {
             throw ApiException.conflict("WITHDRAWAL_EXPIRED", "Ya pasaron los 10 días para arrepentirse. Podés cancelar la suscripción.");
         }
-        if (sub.isOpen() && sub.getMpPreapprovalId() != null) sub.apply(mp.cancel(sub.getMpPreapprovalId()), now);
-        Refunded refunded = refundAll(sub);
+        Refunded refunded;
+        if (sub.isPlay()) {
+            refunded = new Refunded(play.withdraw(sub), BigDecimal.ZERO); // el monto lo devuelve Google, en la moneda de la compra
+        } else {
+            if (sub.isOpen() && sub.getMpPreapprovalId() != null) sub.apply(mp.cancel(sub.getMpPreapprovalId()), now);
+            refunded = refundAll(sub);
+        }
         sub.withdraw(now);
         Withdrawal w = withdrawals.save(new Withdrawal(newWithdrawalCode(), sub, refunded.refund(), refunded.amount(), now));
         log.info("Arrepentimiento {}: devolución {}", w.getCode(), w.getRefund());
@@ -287,6 +317,10 @@ public class BillingService {
     }
 
     private void refreshQuietly(Subscription sub, Instant now) {
+        if (sub.isPlay()) {
+            play.refreshQuietly(sub, now);
+            return;
+        }
         if (sub.getMpPreapprovalId() == null || !props.enabled()) return;
         try {
             sub.apply(mp.get(sub.getMpPreapprovalId()), now);
@@ -298,7 +332,7 @@ public class BillingService {
     private static Status view(Subscription sub, Instant now) {
         Instant withdrawUntil = sub.withdrawableUntil().filter(now::isBefore).orElse(null);
         return new Status(sub.grantsPremium(now) ? "premium" : "free", sub.getStatus(), sub.getPeriod(),
-                sub.getNextPaymentAt(), sub.getAmountArs(), withdrawUntil, sub.getWithdrawnAt() != null);
+                sub.getNextPaymentAt(), sub.getAmountArs(), withdrawUntil, sub.getWithdrawnAt() != null, sub.getProvider());
     }
 
     private static Optional<UUID> parseUuid(String s) {

@@ -29,7 +29,7 @@ public class WebConfig implements WebMvcConfigurer {
      */
     @Override
     public void addInterceptors(InterceptorRegistry registry) {
-        registry.addInterceptor(auth).addPathPatterns("/api/**").excludePathPatterns("/api/devices", "/api/push/public-key", "/api/billing/prices", "/api/billing/webhook", "/api/usage",
+        registry.addInterceptor(auth).addPathPatterns("/api/**").excludePathPatterns("/api/devices", "/api/push/public-key", "/api/billing/prices", "/api/billing/webhook", "/api/billing/play/rtdn", "/api/usage",
                 "/api/admin/**"); // métricas: tienen su propio token (ADMIN_TOKEN), no el de un teléfono
     }
 

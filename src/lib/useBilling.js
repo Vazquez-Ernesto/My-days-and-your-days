@@ -8,7 +8,7 @@ const REFRESH_MS = 5 * 60_000;
 
 /**
  * Mantiene el plan sincronizado con el servidor:
- * al abrir la app, al volver a ella y al regresar de pagar en Mercado Pago.
+ * al abrir la app, al volver a ella y al regresar de pagar en Mercado Pago (o al comprar en Google Play).
  * Devuelve { returning } = true mientras esperamos que Mercado Pago confirme el pago.
  */
 export function useBilling(enabled) {
@@ -22,7 +22,7 @@ export function useBilling(enabled) {
     last.current = Date.now();
     try {
       const prices = await api.getPrices();
-      const me = prices.enabled && token ? await api.myBilling(token) : null;
+      const me = (prices.enabled || prices.play?.enabled) && token ? await api.myBilling(token) : null;
       const next = planFromServer(prices, me);
       if (next) update(next);
       return next;

@@ -99,6 +99,24 @@ for (const theme of ['light', 'dark']) {
       await audit(page, 'Planes');
     });
 
+    test('planes en la app de Google Play (precios de Google)', async ({ page }) => {
+      const json = (body) => ({ status: 200, contentType: 'application/json', body: JSON.stringify(body) });
+      await page.route('http://localhost:8080/api/billing/prices', (r) => r.fulfill(json({ enabled: false, trialDays: 7,
+        monthly: { usd: 2.99, ars: null }, yearly: { usd: 19.99, ars: null }, play: { enabled: true, monthly: 'premium_mensual', yearly: 'premium_anual' } })));
+      await page.addInitScript(() => {
+        window.getDigitalGoodsService = async () => ({
+          getDetails: async (ids) => ids.map((itemId) => ({ itemId, price: { currency: 'ARS', value: '4919' } })),
+          listPurchases: async () => [],
+        });
+      });
+      await seed(page, { settings: { theme } });
+      await page.goto('/?origen=play');
+      await page.getByText('Probá Premium').click();
+      await page.getByRole('button', { name: 'Ya compré, restaurar' }).click();
+      await expect(page.getByRole('status').filter({ hasText: 'No encontramos' })).toBeVisible();
+      await audit(page, 'Planes en Google Play');
+    });
+
     test('recuperar Premium: código creado (Premium) y formulario con error (gratis)', async ({ page }) => {
       const json = (body, status = 200) => ({ status, contentType: 'application/json', body: JSON.stringify(body) });
       const premium = { plan: 'premium', status: 'authorized', period: 'MONTHLY', nextPaymentAt: '2026-12-22T12:00:00Z', amountArs: 4485 };

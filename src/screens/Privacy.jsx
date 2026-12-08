@@ -1,5 +1,5 @@
 import Header from '../components/Header.jsx';
-import { LEGAL_SECTIONS, LEGAL_SUMMARY, LEGAL_UPDATED, SUBSCRIPTION_TERMS, inlineParts, withdrawalMailto } from '../lib/legal.js';
+import { LEGAL_SECTIONS, LEGAL_SUMMARY, LEGAL_UPDATED, SUBSCRIPTION_TERMS, PLAY_SUBSCRIPTION_TERMS, inlineParts, withdrawalMailto } from '../lib/legal.js';
 
 /** Texto con **negritas** (ver src/lib/legal.js). */
 function Inline({ text }) {
@@ -19,8 +19,9 @@ function Block({ block }) {
 const blockKey = (b) => (typeof b === 'string' ? b : b.h3 ?? b.note ?? b.email ?? b.list.join('|'));
 
 /** Condiciones de Premium: se muestran en Términos y en la pantalla de planes, antes de pagar. */
-export function SubscriptionTerms() {
-  return <ul>{SUBSCRIPTION_TERMS.map((t) => <li key={t}>{t}</li>)}</ul>;
+export function SubscriptionTerms({ play = false }) {
+  const terms = play ? PLAY_SUBSCRIPTION_TERMS : SUBSCRIPTION_TERMS;
+  return <ul>{terms.map((t) => <li key={t}><Inline text={t} /></li>)}</ul>;
 }
 
 /**

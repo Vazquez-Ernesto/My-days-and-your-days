@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { formatArs, formatUsd, yearlySaving, isReturnFromCheckout, planFromServer, billingSummary, safeCheckoutUrl, billingOf, canWithdraw, rateText } from './billing.js';
+import { formatArs, formatUsd, yearlySaving, isReturnFromCheckout, planFromServer, billingSummary, safeCheckoutUrl, billingOf, canWithdraw, rateText, providerName } from './billing.js';
 
 const prices = { enabled: true, trialDays: 7, monthly: { usd: 2.99, ars: 4485 }, yearly: { usd: 19.99, ars: 29985 } };
 
@@ -26,7 +26,16 @@ describe('suscripción Premium', () => {
     expect(planFromServer(prices, null)).toEqual({ plan: 'free', billing: null });
     expect(planFromServer(prices, { plan: 'premium', status: 'authorized', period: 'MONTHLY', nextPaymentAt: '2026-12-22T12:00:00Z', amountArs: 4485 }))
       .toEqual({ plan: 'premium', billing: { status: 'authorized', period: 'MONTHLY', nextPaymentAt: '2026-12-22T12:00:00Z', amountArs: 4485,
-        withdrawUntil: null, withdrawn: false } });
+        withdrawUntil: null, withdrawn: false, provider: 'mercadopago' } });
+  });
+
+  it('con Google Play: el plan lo manda el servidor aunque Mercado Pago esté apagado, y los textos nombran a Google Play', () => {
+    const play = { enabled: false, play: { enabled: true, monthly: 'premium_mensual', yearly: 'premium_anual' } };
+    const me = { plan: 'premium', status: 'authorized', period: 'YEARLY', nextPaymentAt: '2027-11-20T12:00:00Z', amountArs: null, provider: 'play' };
+    expect(planFromServer(play, me)).toEqual({ plan: 'premium', billing: expect.objectContaining({ provider: 'play', amountArs: null }) });
+    expect(providerName(billingOf(me))).toBe('Google Play');
+    expect(providerName(billingOf({ status: 'pending' }))).toBe('Mercado Pago');
+    expect(billingSummary({ ...billingOf(me), status: 'pending' }, String)).toBe('Esperando la confirmación de Google Play');
   });
 
   it('botón de arrepentimiento: solo dentro de los 10 días y si no se arrepintió ya', () => {

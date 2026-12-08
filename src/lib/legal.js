@@ -25,11 +25,20 @@ export const SUBSCRIPTION_TERMS = [
     + 'se cancela la suscripción, termina Premium y te devolvemos todo lo cobrado (Ley 24.240, art. 34).',
 ];
 
+/** Condiciones de Premium en la app de Google Play: ahí cobra Google, con su precio en la moneda de cada país. */
+export const PLAY_SUBSCRIPTION_TERMS = [
+  'En la app de Google Play, Premium se cobra con **Google Play**, con el medio de pago de tu cuenta de Google y al precio que muestra Google Play antes de pagar.',
+  'Se renueva sola hasta que la canceles. Podés cancelarla cuando quieras desde Ajustes o desde Google Play (Pagos y suscripciones); Premium sigue hasta el final del período ya pagado.',
+  'Si cambiás de teléfono o reinstalás la app, entrá con la misma cuenta de Google y tocá “Ya compré, restaurar”.',
+  'Tenés 10 días corridos desde la contratación para arrepentirte con el botón de arrepentimiento (en Hoy, Ajustes o Premium): '
+    + 'se cancela la suscripción, termina Premium y Google Play te devuelve todo lo cobrado (Ley 24.240, art. 34).',
+];
+
 /** Mail para pedir el arrepentimiento sin el teléfono de la compra (Res. 424/2020: sin registrarse). */
 export function withdrawalMailto(email = CONTACT_EMAIL) {
   const subject = 'Botón de arrepentimiento - My Days Premium';
   const body = 'Hola, quiero arrepentirme de la compra de My Days Premium.\n\n'
-    + 'Mail de mi cuenta de Mercado Pago: \n'
+    + 'Mail de mi cuenta de Mercado Pago o de Google Play: \n'
     + 'Fecha aproximada de la compra: \n\n'
     + 'Gracias.';
   return `mailto:${email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
@@ -69,6 +78,8 @@ export const LEGAL_SECTIONS = [
     blocks: [
       'Los pagos los procesa **Mercado Pago**: nunca vemos tu tarjeta. Guardamos solo el estado de la suscripción '
         + '(plan, monto, próxima fecha de cobro y su número en Mercado Pago). El mail que escribís al pagar se lo pasamos a Mercado Pago y no lo guardamos.',
+      'En la app de Google Play, los pagos los procesa **Google Play**: nunca vemos tu tarjeta ni tu cuenta de Google. Guardamos solo el estado '
+        + 'de la suscripción (plan, próxima fecha de cobro y el comprobante de compra que da Google Play), para confirmarla con Google.',
       'Si creás un **código para recuperar Premium** en otro teléfono, guardamos solo una huella del código (no el código): '
         + 'con ella reconocemos el código cuando lo escribís y no sirve para saber cuál es. Sirve una sola vez.',
     ],
@@ -80,13 +91,13 @@ export const LEGAL_SECTIONS = [
         + '(Ley 24.240, art. 34, y Resolución 424/2020).',
       { list: [
         '**Desde la app**: Ajustes → Botón de arrepentimiento (también está en Hoy y en Premium). Se cancela la suscripción en '
-          + 'Mercado Pago, termina Premium en el momento, te devolvemos todo lo cobrado y te damos un código de trámite.',
-        '**Sin el teléfono de la compra**: escribinos desde este link con el mail de tu cuenta de Mercado Pago. '
+          + 'Mercado Pago o en Google Play, termina Premium en el momento, se te devuelve todo lo cobrado y te damos un código de trámite.',
+        '**Sin el teléfono de la compra**: escribinos desde este link con el mail de tu cuenta de Mercado Pago o de Google Play. '
           + 'Te respondemos con el código de trámite dentro de las 24 horas.',
       ] },
       { email: CONTACT_EMAIL, subjectLink: true },
-      { note: 'La devolución la hace Mercado Pago al mismo medio de pago; puede tardar lo que tarde tu banco o tarjeta en reflejarla. '
-        + 'Guardamos el pedido (código de trámite, fecha y número de suscripción en Mercado Pago) para poder terminar la devolución.' },
+      { note: 'La devolución la hace Mercado Pago o Google Play (según dónde contrataste) al mismo medio de pago; puede tardar lo que tarde tu banco o tarjeta en reflejarla. '
+        + 'Guardamos el pedido (código de trámite, fecha y número de suscripción) para poder terminar la devolución.' },
     ],
   },
   {
@@ -96,7 +107,8 @@ export const LEGAL_SECTIONS = [
         '**GitHub Pages**: publica la app.',
         '**Render** (servidor) y **Neon** (base de datos), en Estados Unidos: guardan lo cifrado del modo pareja, '
           + 'las notificaciones y el estado de la suscripción.',
-        '**Mercado Pago**: cobra Premium.',
+        '**Mercado Pago**: cobra Premium en la web.',
+        '**Google Play**: cobra Premium en la app de Google Play.',
       ] },
     ],
   },
@@ -124,6 +136,8 @@ export const LEGAL_SECTIONS = [
       'Usá la app para vos y con tu consentimiento: no la uses para registrar o mirar los datos de otra persona sin que lo sepa.',
       { h3: 'Premium' },
       { list: SUBSCRIPTION_TERMS },
+      { h3: 'Premium en la app de Google Play' },
+      { list: PLAY_SUBSCRIPTION_TERMS },
     ],
   },
   {

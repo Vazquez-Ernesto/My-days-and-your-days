@@ -63,6 +63,14 @@ public class BillingController {
         return billing.withdraw(device.getId());
     }
 
+    public record PlayPurchase(@NotBlank @Size(max = 512) String purchaseToken) { }
+
+    /** App de Google Play: compró o restauró una suscripción; devuelve el estado ya verificado con Google. */
+    @PostMapping("/play/verify")
+    public BillingService.Status verifyPlay(@CurrentDevice Device device, @Valid @RequestBody PlayPurchase body) {
+        return billing.verifyPlay(device.getId(), body.purchaseToken());
+    }
+
     @PostMapping("/cancel")
     public BillingService.Status cancel(@CurrentDevice Device device) {
         return billing.cancel(device.getId());

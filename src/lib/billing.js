@@ -1,5 +1,5 @@
-// Suscripción a Premium con Mercado Pago. El servidor le pregunta el estado a Mercado Pago;
-// la app solo muestra lo que dice el servidor.
+// Suscripción a Premium con Mercado Pago (web) o Google Play (app de Google Play). El servidor le pregunta
+// el estado a quien cobra; la app solo muestra lo que dice el servidor.
 
 const ars = new Intl.NumberFormat('es-AR', { style: 'currency', currency: 'ARS', maximumFractionDigits: 0 });
 const usd = new Intl.NumberFormat('es-AR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -49,8 +49,11 @@ export function isReturnFromCheckout(loc = window.location) {
 /** Lo que guardamos de la suscripción (respuesta de /api/billing/me). */
 export const billingOf = (me) => ({
   status: me.status, period: me.period, nextPaymentAt: me.nextPaymentAt, amountArs: me.amountArs,
-  withdrawUntil: me.withdrawUntil ?? null, withdrawn: Boolean(me.withdrawn),
+  withdrawUntil: me.withdrawUntil ?? null, withdrawn: Boolean(me.withdrawn), provider: me.provider ?? 'mercadopago',
 });
+
+/** Quién cobra la suscripción, para los textos. */
+export const providerName = (billing) => (billing?.provider === 'play' ? 'Google Play' : 'Mercado Pago');
 
 /** ¿Todavía puede usar el botón de arrepentimiento? (10 días corridos desde que contrató) */
 export function canWithdraw(billing, now = Date.now()) {
@@ -59,10 +62,10 @@ export function canWithdraw(billing, now = Date.now()) {
 
 /**
  * Traduce la respuesta del servidor al estado que guarda la app.
- * Si los pagos no están habilitados, no tocamos el plan (modo demo).
+ * Si no hay ningún cobro habilitado (ni Mercado Pago ni Google Play), no tocamos el plan (modo demo).
  */
 export function planFromServer(prices, me) {
-  if (!prices?.enabled) return null;
+  if (!prices?.enabled && !prices?.play?.enabled) return null;
   return {
     plan: me?.plan === 'premium' ? 'premium' : 'free',
     billing: me?.status ? billingOf(me) : null,
@@ -78,8 +81,8 @@ export function billingSummary(billing, formatDate) {
   switch (billing.status) {
     case 'authorized': return when ? `Plan ${period} · se renueva el ${when}` : `Plan ${period} activo`;
     case 'cancelled': return when ? `Cancelada · tenés Premium hasta el ${when}` : 'Suscripción cancelada';
-    case 'paused': return 'Suscripción pausada en Mercado Pago';
-    case 'pending': return 'Esperando la confirmación de Mercado Pago';
+    case 'paused': return `Suscripción pausada en ${providerName(billing)}`;
+    case 'pending': return `Esperando la confirmación de ${providerName(billing)}`;
     default: return null;
   }
 }

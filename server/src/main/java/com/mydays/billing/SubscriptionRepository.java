@@ -9,4 +9,5 @@ public interface SubscriptionRepository extends JpaRepository<Subscription, UUID
     List<Subscription> findByDeviceIdOrderByCreatedAtDesc(UUID deviceId);
     Optional<Subscription> findByRecoveryHash(String recoveryHash);
     Optional<Subscription> findByMpPreapprovalId(String mpPreapprovalId);
+    Optional<Subscription> findByPlayPurchaseToken(String playPurchaseToken);
 }

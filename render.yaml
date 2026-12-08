@@ -23,6 +23,13 @@ services:
         sync: false
       - key: MP_USD_RATE      # pesos por dólar de respaldo (ej. 1500); la cotización se actualiza sola (dólar oficial)
         sync: false
+      # Cobros con Google Play (opcionales: sin las dos primeras, la app de Play no vende). Ver docs/GOOGLE-PLAY.md
+      - key: PLAY_PACKAGE_NAME         # Package ID de la app (ej. ar.mydays.app)
+        sync: false
+      - key: PLAY_SERVICE_ACCOUNT_JSON # JSON de la cuenta de servicio con acceso a la API de Google Play (es una contraseña)
+        sync: false
+      - key: PLAY_RTDN_TOKEN           # clave al azar de la URL de avisos de Google (Pub/Sub)
+        sync: false
       # Métricas (opcional): una clave larga al azar para ver GET /api/admin/metrics. Sin ella, no existe.
       - key: ADMIN_TOKEN
         sync: false
