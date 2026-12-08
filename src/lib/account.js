@@ -17,6 +17,16 @@ export async function deleteServerData(cloud, client = api) {
   }
 }
 
+/**
+ * Él deja de estar vinculado (se desvinculó o ella lo desvinculó). Su teléfono solo estaba en el servidor
+ * por el vínculo (él no tiene suscripción) y la app olvida su token: si no lo borramos ahora, quedaría
+ * guardado para siempre, sin que nadie lo pueda usar ni borrar. Sin conexión no frena nada.
+ */
+export async function forgetPartnerDevice(cloud, client = api) {
+  if (!cloud?.token) return;
+  await client.deleteEverything(cloud.token).catch(() => {});
+}
+
 /** Lo que queda en el navegador fuera del estado: la suscripción push y las claves en IndexedDB. */
 export async function forgetBrowserData() {
   try {

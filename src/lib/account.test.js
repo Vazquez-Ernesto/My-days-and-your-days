@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { deleteServerData } from './account.js';
+import { deleteServerData, forgetPartnerDevice } from './account.js';
 import { ApiError } from './api.js';
 
 describe('deleteServerData', () => {
@@ -25,5 +25,24 @@ describe('deleteServerData', () => {
       const client = { deleteEverything: vi.fn().mockRejectedValue(err) };
       await expect(deleteServerData({ token: 'tok' }, client)).rejects.toBe(err);
     }
+  });
+});
+
+describe('forgetPartnerDevice (él deja de estar vinculado)', () => {
+  it('borra su teléfono del servidor con su token', async () => {
+    const client = { deleteEverything: vi.fn().mockResolvedValue(null) };
+    await forgetPartnerDevice({ token: 'tok' }, client);
+    expect(client.deleteEverything).toHaveBeenCalledWith('tok');
+  });
+
+  it('sin conexión no frena: la app vuelve al inicio igual', async () => {
+    const client = { deleteEverything: vi.fn().mockRejectedValue(new ApiError(0, 'NETWORK')) };
+    await expect(forgetPartnerDevice({ token: 'tok' }, client)).resolves.toBeUndefined();
+  });
+
+  it('sin token no llama a nadie', async () => {
+    const client = { deleteEverything: vi.fn() };
+    await forgetPartnerDevice({ token: null }, client);
+    expect(client.deleteEverything).not.toHaveBeenCalled();
   });
 });

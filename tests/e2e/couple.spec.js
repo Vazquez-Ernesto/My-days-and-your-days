@@ -33,73 +33,136 @@ test.describe('modo pareja real (ella ↔ servidor ↔ él)', () => {
     await him.getByRole('button', { name: 'Vincular' }).click();
   }
 
+  /** Ella y él ya vinculados, con ella en Ajustes viendo "Vinculada ✓". */
+  async function linkedPair(browser) {
+    const phones = await openPhones(browser);
+    const { her, him, herApp, himApp } = phones;
+    await joinWith(him, himApp, await createInvite(her, herApp));
+    await expect(him.getByText('¡Listo, ya están vinculados! 💞')).toBeVisible();
+    await her.reload();
+    await herApp.openSettings();
+    await expect(her.getByText('Vinculada ✓')).toBeVisible();
+    return phones;
+  }
+
+  /** Él borra (Borrar todo o Desvincular): su teléfono se borra del servidor y ella queda desvinculada. */
+  async function himLeaves({ her, him, herApp, himApp }, open, confirm, warning) {
+    await him.getByRole('button', { name: 'Actualizar' }).click();
+    await himApp.openSettings();
+    await him.getByRole('button', { name: open }).click();
+    if (warning) await expect(him.getByText(warning)).toBeVisible();
+    const deleted = him.waitForResponse((r) => r.url().endsWith('/api/devices/me') && r.request().method() === 'DELETE');
+    await him.getByRole('button', { name: confirm }).click();
+    expect((await deleted).status()).toBe(204);
+    await expect(him.getByRole('heading', { name: 'Te damos la bienvenida a My Days' })).toBeVisible();
+    await her.reload();
+    await herApp.openSettings();
+    await expect(her.getByRole('button', { name: 'Invitar' })).toBeVisible();
+  }
+
+  /**
+   * Borra del servidor los dos teléfonos de la prueba (como "Borrar todo"). Esta prueba también corre
+   * contra PRODUCCIÓN (npm run test:prod): sin esto, cada corrida dejaba 2 teléfonos que inflaban las métricas.
+   * Solo toca lo que creó la prueba: usa el token de cada teléfono de prueba.
+   */
+  const tokensOf = (apps) => Promise.all(apps.map(async (app) => (await app.savedState())?.cloud?.token));
+
+  async function deleteTestDevices(apiBase, page, tokens) {
+    return Promise.all(tokens.filter(Boolean).map((token) => page.request
+      .delete(`${apiBase}/api/devices/me`, { headers: { Authorization: `Bearer ${token}` } })
+      .then((res) => ({ token, status: res.status() }))));
+  }
+
   test('vincular, compartir, responder y desvincular', async ({ browser }) => {
     const { her, him, herApp, himApp } = await openPhones(browser);
 
     // Espiamos lo que viaja por la red
     const sentByHer = [];
     const sentByHim = [];
-    her.on('request', (r) => r.url().includes('/api/') && r.postData() && sentByHer.push(r.postData()));
+    let apiBase = null;
+    let tokens = [];
+    her.on('request', (r) => {
+      if (!r.url().includes('/api/')) return;
+      apiBase ??= new URL(r.url()).origin;
+      if (r.postData()) sentByHer.push(r.postData());
+    });
     him.on('request', (r) => r.url().includes('/api/') && r.postData() && sentByHim.push(r.postData()));
+    try {
+      // 1) Ella invita, él pega el link (dentro de un mensaje de WhatsApp) y se vincula
+      const link = await createInvite(her, herApp);
+      await joinWith(him, himApp, link);
+      await expect(him.getByText('¡Listo, ya están vinculados! 💞')).toBeVisible();
+      // los guardamos ya: al desvincularse, la app de él olvida su token (y el teléfono sigue en el servidor)
+      tokens = await tokensOf([herApp, himApp]);
 
-    // 1) Ella invita, él pega el link (dentro de un mensaje de WhatsApp) y se vincula
-    const link = await createInvite(her, herApp);
-    await joinWith(him, himApp, link);
-    await expect(him.getByText('¡Listo, ya están vinculados! 💞')).toBeVisible();
+      // 2) Ella abre la app: detecta que él aceptó y sube sus datos cifrados
+      await her.reload();
+      await herApp.openSettings();
+      await expect(her.getByText('Vinculada ✓')).toBeVisible();
 
-    // 2) Ella abre la app: detecta que él aceptó y sube sus datos cifrados
-    await her.reload();
-    await herApp.openSettings();
-    await expect(her.getByText('Vinculada ✓')).toBeVisible();
-
-    // 3) Él actualiza y ve el ciclo de Ana
-    await him.getByRole('button', { name: 'Actualizar' }).click();
-    await expect(him.getByText('Compartiendo con Ana')).toBeVisible();
-    await expect(himApp.ringBig).toBeVisible();
-
-    // 4) Ella comparte un momento; él lo ve
-    await herApp.openTab('Hoy');
-    await her.getByRole('button', { name: /Extraño tu voz/ }).click();
-    await expect.poll(() => sentByHer.length, { timeout: 10_000 }).toBeGreaterThan(1);
-    await expect(async () => {
+      // 3) Él actualiza y ve el ciclo de Ana
       await him.getByRole('button', { name: 'Actualizar' }).click();
-      await expect(him.locator('.partner-moment__label')).toHaveText('Extraño tu voz', { timeout: 1000 });
-    }).toPass({ timeout: 15_000 });
+      await expect(him.getByText('Compartiendo con Ana')).toBeVisible();
+      await expect(himApp.ringBig).toBeVisible();
 
-    // 5) Él pone su nombre y le responde
-    await himApp.openSettings();
-    await him.getByLabel(/Tu nombre/).fill('Ernesto');
-    await him.getByRole('button', { name: 'Volver' }).click();
-    await him.getByRole('button', { name: 'Te llamo en un rato 📞' }).click();
-    await expect(him.getByText('Enviaste “Te llamo en un rato 📞” ✓')).toBeVisible();
+      // 4) Ella comparte un momento; él lo ve
+      await herApp.openTab('Hoy');
+      await her.getByRole('button', { name: /Extraño tu voz/ }).click();
+      await expect.poll(() => sentByHer.length, { timeout: 10_000 }).toBeGreaterThan(1);
+      await expect(async () => {
+        await him.getByRole('button', { name: 'Actualizar' }).click();
+        await expect(him.locator('.partner-moment__label')).toHaveText('Extraño tu voz', { timeout: 1000 });
+      }).toPass({ timeout: 15_000 });
 
-    // 6) Ella recibe la respuesta
-    await her.reload();
-    const reply = her.getByRole('status').filter({ hasText: 'Ernesto te respondió 💌' });
-    await expect(reply).toBeVisible();
-    await expect(reply).toContainText('Te llamo en un rato 📞');
-    await reply.getByRole('button', { name: '💗 Visto' }).click();
-    await expect(reply).toHaveCount(0);
+      // 5) Él pone su nombre y le responde
+      await himApp.openSettings();
+      await him.getByLabel(/Tu nombre/).fill('Ernesto');
+      await him.getByRole('button', { name: 'Volver' }).click();
+      await him.getByRole('button', { name: 'Te llamo en un rato 📞' }).click();
+      await expect(him.getByText('Enviaste “Te llamo en un rato 📞” ✓')).toBeVisible();
 
-    // 7) Nada legible viajó por la red: ni su nombre, ni su momento, ni la respuesta
-    const traffic = [...sentByHer, ...sentByHim].join('\n');
-    expect(traffic).toContain('ciphertext');
-    for (const secret of ['Ana', 'missYou', 'Extraño', 'Te llamo', 'Ernesto', 'periodDays']) {
-      expect(traffic).not.toContain(secret);
+      // 6) Ella recibe la respuesta
+      await her.reload();
+      const reply = her.getByRole('status').filter({ hasText: 'Ernesto te respondió 💌' });
+      await expect(reply).toBeVisible();
+      await expect(reply).toContainText('Te llamo en un rato 📞');
+      await reply.getByRole('button', { name: '💗 Visto' }).click();
+      await expect(reply).toHaveCount(0);
+
+      // 7) Nada legible viajó por la red: ni su nombre, ni su momento, ni la respuesta
+      const traffic = [...sentByHer, ...sentByHim].join('\n');
+      expect(traffic).toContain('ciphertext');
+      for (const secret of ['Ana', 'missYou', 'Extraño', 'Te llamo', 'Ernesto', 'periodDays']) {
+        expect(traffic).not.toContain(secret);
+      }
+      // y la clave de cifrado nunca se envió al servidor
+      const key = link.split('.').at(-1);
+      expect(traffic).not.toContain(key);
+
+      // 8) Ella desvincula; él se entera
+      await herApp.openSettings();
+      await her.getByRole('button', { name: 'Desvincular' }).click();
+      await her.getByRole('button', { name: 'Sí, desvincular' }).click();
+      await expect(her.getByRole('button', { name: 'Invitar' })).toBeVisible();
+      await him.getByRole('button', { name: 'Actualizar' }).click();
+      await expect(him.getByRole('heading', { name: 'Ya no estás vinculado' })).toBeVisible();
+      await him.getByRole('button', { name: 'Volver al inicio' }).click();
+      await expect(him.getByRole('heading', { name: 'Te damos la bienvenida a My Days' })).toBeVisible();
+
+      // 9) Al volver al inicio, la app de él borró su teléfono del servidor (no queda guardado sin dueño)
+      const [herToken, himToken] = tokens;
+      const exists = async (token) => (await her.request.get(`${apiBase}/api/pairs/me`, {
+        headers: { Authorization: `Bearer ${token}` } })).status() !== 401;
+      await expect.poll(() => exists(himToken)).toBe(false);
+
+      // 10) No dejamos rastro: borramos también el teléfono de prueba de ella
+      const [deleted] = await deleteTestDevices(apiBase, her, [herToken]);
+      expect(deleted.status, JSON.stringify(deleted)).toBeLessThan(300);
+      expect(await exists(herToken)).toBe(false);
+    } finally {
+      // si algo falló antes, igual intentamos no dejar teléfonos de prueba en el servidor
+      if (apiBase) await deleteTestDevices(apiBase, her, [...tokens, ...await tokensOf([herApp, himApp]).catch(() => [])]).catch(() => {});
     }
-    // y la clave de cifrado nunca se envió al servidor
-    const key = link.split('.').at(-1);
-    expect(traffic).not.toContain(key);
-
-    // 8) Ella desvincula; él se entera
-    await herApp.openSettings();
-    await her.getByRole('button', { name: 'Desvincular' }).click();
-    await her.getByRole('button', { name: 'Sí, desvincular' }).click();
-    await expect(her.getByRole('button', { name: 'Invitar' })).toBeVisible();
-    await him.getByRole('button', { name: 'Actualizar' }).click();
-    await expect(him.getByRole('heading', { name: 'Ya no estás vinculado' })).toBeVisible();
-    await him.getByRole('button', { name: 'Volver al inicio' }).click();
-    await expect(him.getByRole('heading', { name: 'Te damos la bienvenida a My Days' })).toBeVisible();
   });
 
   test('ella no puede usar su propia invitación', async ({ browser }) => {
@@ -343,13 +406,7 @@ test.describe('modo pareja real (ella ↔ servidor ↔ él)', () => {
   });
 
   test('borrar todo: se borra también del servidor y él se entera', async ({ browser }) => {
-    const { her, him, herApp, himApp } = await openPhones(browser);
-    const link = await createInvite(her, herApp);
-    await joinWith(him, himApp, link);
-    await expect(him.getByText('¡Listo, ya están vinculados! 💞')).toBeVisible();
-    await her.reload();
-    await herApp.openSettings();
-    await expect(her.getByText('Vinculada ✓')).toBeVisible();
+    const { her, him, herApp, himApp } = await linkedPair(browser);
 
     // sin conexión: no borra nada y ofrece borrar solo el teléfono
     await her.context().setOffline(true);
@@ -370,25 +427,10 @@ test.describe('modo pareja real (ella ↔ servidor ↔ él)', () => {
   });
 
   test('él también puede borrar todo: se borra su dispositivo y ella queda desvinculada', async ({ browser }) => {
-    const { her, him, herApp, himApp } = await openPhones(browser);
-    const link = await createInvite(her, herApp);
-    await joinWith(him, himApp, link);
-    await expect(him.getByText('¡Listo, ya están vinculados! 💞')).toBeVisible();
-    await her.reload();
-    await herApp.openSettings();
-    await expect(her.getByText('Vinculada ✓')).toBeVisible();
+    await himLeaves(await linkedPair(browser), 'Borrar todo', 'Sí, borrar todo', /tu vínculo con Ana/);
+  });
 
-    await him.getByRole('button', { name: 'Actualizar' }).click();
-    await himApp.openSettings();
-    await him.getByRole('button', { name: 'Borrar todo' }).click();
-    await expect(him.getByText(/tu vínculo con Ana/)).toBeVisible();
-    const deleted = him.waitForResponse((r) => r.url().endsWith('/api/devices/me') && r.request().method() === 'DELETE');
-    await him.getByRole('button', { name: 'Sí, borrar todo' }).click();
-    expect((await deleted).status()).toBe(204);
-    await expect(him.getByRole('heading', { name: 'Te damos la bienvenida a My Days' })).toBeVisible();
-
-    await her.reload();
-    await herApp.openSettings();
-    await expect(her.getByRole('button', { name: 'Invitar' })).toBeVisible();
+  test('si él se desvincula, su teléfono se borra del servidor y ella queda desvinculada', async ({ browser }) => {
+    await himLeaves(await linkedPair(browser), 'Desvincular', 'Sí, desvincular');
   });
 });
