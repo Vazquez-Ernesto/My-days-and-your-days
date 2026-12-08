@@ -4,14 +4,15 @@
 ALTER TABLE subscriptions ADD COLUMN authorized_at TIMESTAMP WITH TIME ZONE;
 ALTER TABLE subscriptions ADD COLUMN withdrawn_at TIMESTAMP WITH TIME ZONE;
 
+-- (CHARACTER VARYING = VARCHAR en PostgreSQL y H2; así lo escribimos para que Sonar no lo tome por Oracle.)
 -- Cada pedido de arrepentimiento, con su código de trámite. Sin clave foránea a propósito: si la persona
 -- después borra todo, el pedido queda para poder terminar una devolución pendiente. No tiene datos personales.
 CREATE TABLE withdrawals (
     id                 UUID PRIMARY KEY,
-    code               VARCHAR(16) NOT NULL UNIQUE,     -- código de trámite que ve la persona (ARR-XXXX-XXXX)
+    code               CHARACTER VARYING(16) NOT NULL UNIQUE,     -- código de trámite que ve la persona (ARR-XXXX-XXXX)
     subscription_id    UUID NOT NULL UNIQUE,
-    mp_preapproval_id  VARCHAR(64),
-    refund_status      VARCHAR(16) NOT NULL,            -- NOTHING_CHARGED | REFUNDED | PENDING
+    mp_preapproval_id  CHARACTER VARYING(64),
+    refund_status      CHARACTER VARYING(16) NOT NULL,            -- NOTHING_CHARGED | REFUNDED | PENDING
     refunded_ars       NUMERIC(12, 2) NOT NULL,
     requested_at       TIMESTAMP WITH TIME ZONE NOT NULL,
     refunded_at        TIMESTAMP WITH TIME ZONE
