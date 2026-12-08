@@ -125,3 +125,17 @@ test('si el link de pago no es de Mercado Pago, no sale de la app', async ({ pag
   await expect(dialog.getByRole('alert')).toHaveText('Mercado Pago no respondió bien. Probá de nuevo en un rato.');
   await expect(page).toHaveURL(/localhost:4173/);
 });
+
+test('en la app de Google Play no se ofrece Mercado Pago (Google exige su sistema de cobro)', async ({ page }) => {
+  await freezeDate(page);
+  await seed(page);
+  const { calls } = await mockBilling(page);
+  await page.goto('/?origen=play');
+  await page.getByText('Probá Premium').click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog.getByText('En la versión de Google Play todavía no se puede contratar Premium.', { exact: false })).toBeVisible();
+  await expect(dialog.getByLabel('Tu email de Mercado Pago')).toHaveCount(0);
+  await expect(dialog.getByText(/Mercado Pago/)).toHaveCount(0); // tampoco se la menciona
+  await expect(dialog.getByRole('table')).toBeVisible(); // la comparación Gratis vs Premium sigue
+  expect(calls.checkout).toHaveLength(0);
+});

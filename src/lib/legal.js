@@ -1,0 +1,119 @@
+// Privacidad y términos: UNA sola fuente para la pantalla de la app (src/screens/Privacy.jsx)
+// y para la página pública /privacidad/ que se genera al compilar (vite.config.js), que es la que
+// piden Google Play y Mercado Pago. Así las dos versiones nunca se desfasan.
+//
+// Formato de cada bloque: un texto es un párrafo; { list: [...] } una lista; { h3 } un subtítulo;
+// { note } una aclaración en letra chica. Dentro de un texto, **así** va en negrita.
+
+export const LEGAL_UPDATED = '8 de diciembre de 2026';
+
+export const LEGAL_SUMMARY = '**En corto:** tus datos viven en tu teléfono. Lo que compartís con tu pareja viaja cifrado y ni nosotros lo podemos leer. '
+  + 'No hay cuenta, no pedimos tu nombre real y no vendemos ni usamos tus datos para publicidad.';
+
+/** Condiciones de Premium: van en "Términos de uso" y en la pantalla de planes, antes de pagar. */
+export const SUBSCRIPTION_TERMS = [
+  'Premium cuesta USD 2,99 por mes o USD 19,99 por año, cobrados en pesos por Mercado Pago al valor del día de la contratación.',
+  'Los primeros 7 días son de prueba sin cargo (una sola vez por teléfono).',
+  'Se renueva sola hasta que la canceles. Podés cancelarla cuando quieras desde Ajustes; Premium sigue hasta el final del período ya pagado.',
+  'Tenés 10 días corridos desde la contratación para arrepentirte y pedir la devolución (Ley 24.240 de Defensa del Consumidor).',
+];
+
+export const LEGAL_SECTIONS = [
+  {
+    id: 'datos', title: 'Qué datos guarda la app',
+    blocks: [
+      'Tus períodos, registros diarios (flujo, síntomas, ánimo, relaciones, peso, temperatura, píldora), notas y ajustes se guardan '
+        + '**solo en este teléfono**. No salen de él salvo que vos lo decidas (modo pareja o copia de seguridad).',
+      'No usamos herramientas de analítica, rastreadores ni publicidad de terceros.',
+    ],
+  },
+  {
+    id: 'pareja', title: 'Modo pareja',
+    blocks: [
+      'Compartís solo lo que elegís en «Qué ve tu pareja». Eso se cifra en tu teléfono (AES-GCM de 256 bits) con una clave que '
+        + 'tienen únicamente los dos teléfonos vinculados: el servidor guarda datos cifrados que no puede leer.',
+      'Tu nota privada y la píldora nunca se comparten. Si no compartís la fertilidad, tu pareja no ve nada sobre ella.',
+      'Los mensajes (respuestas, notas, momentos y el cuestionario) se borran solos del servidor a los 90 días: cada teléfono ya los guardó. '
+        + 'Al desvincular, se borra del servidor todo lo que compartieron.',
+    ],
+  },
+  {
+    id: 'notificaciones', title: 'Notificaciones',
+    blocks: [
+      'Si activás las notificaciones, el servidor guarda la dirección que da tu navegador (de Apple o Google) para mandarte avisos, '
+        + 'y los avisos de los próximos 7 días, cifrados. Los desactivás cuando quieras desde Recordatorios.',
+    ],
+  },
+  {
+    id: 'pagos', title: 'Pagos',
+    blocks: [
+      'Los pagos los procesa **Mercado Pago**: nunca vemos tu tarjeta. Guardamos solo el estado de la suscripción '
+        + '(plan, monto, próxima fecha de cobro y su número en Mercado Pago). El mail que escribís al pagar se lo pasamos a Mercado Pago y no lo guardamos.',
+    ],
+  },
+  {
+    id: 'proveedores', title: 'Quién nos ayuda a dar el servicio',
+    blocks: [
+      { list: [
+        '**GitHub Pages**: publica la app.',
+        '**Render** (servidor) y **Neon** (base de datos), en Estados Unidos: guardan lo cifrado del modo pareja, '
+          + 'las notificaciones y el estado de la suscripción.',
+        '**Mercado Pago**: cobra Premium.',
+      ] },
+    ],
+  },
+  {
+    id: 'derechos', title: 'Tus derechos',
+    blocks: [
+      'Por la Ley 25.326 de Protección de Datos Personales podés acceder a tus datos, corregirlos y borrarlos, y lo podés hacer vos desde la app:',
+      { list: [
+        '**Acceder y llevártelos**: Ajustes → Copia de seguridad.',
+        '**Corregirlos**: editá cualquier día desde el calendario.',
+        '**Borrarlos**: Ajustes → Borrar todo. Se borra este teléfono y todo lo que hay en el servidor '
+          + '(el vínculo, lo compartido, las notificaciones) y se cancela la suscripción si tenías una.',
+      ] },
+      { note: 'La Agencia de Acceso a la Información Pública es la autoridad de control de la Ley 25.326 y atiende '
+        + 'las denuncias por incumplimiento.' },
+    ],
+  },
+  {
+    id: 'terminos', title: 'Términos de uso',
+    blocks: [
+      '**My Days no es un dispositivo médico.** Las predicciones son estimaciones a partir de lo que registrás: '
+        + 'no sirven como método anticonceptivo ni reemplazan la consulta con tu médica/o.',
+      'Usá la app para vos y con tu consentimiento: no la uses para registrar o mirar los datos de otra persona sin que lo sepa.',
+      { h3: 'Premium' },
+      { list: SUBSCRIPTION_TERMS },
+    ],
+  },
+];
+
+/** Parte un texto en trozos { text, bold } según los **…**. */
+export function inlineParts(text) {
+  return text.split('**').map((t, i) => ({ text: t, bold: i % 2 === 1 })).filter((p) => p.text);
+}
+
+const escape = (s) => s.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
+const strong = (text) => `<strong>${escape(text)}</strong>`;
+const inlineHtml = (text) => inlineParts(text).map((p) => (p.bold ? strong(p.text) : escape(p.text))).join('');
+const listItem = (text) => `<li>${inlineHtml(text)}</li>`;
+
+/** HTML de un bloque (para la página pública). */
+export function blockHtml(b) {
+  if (typeof b === 'string') return `<p>${inlineHtml(b)}</p>`;
+  if (b.list) return `<ul>${b.list.map(listItem).join('')}</ul>`;
+  if (b.h3) return `<h3>${escape(b.h3)}</h3>`;
+  if (b.note) return `<p class="note">${inlineHtml(b.note)}</p>`;
+  return '';
+}
+
+function sectionHtml(s) {
+  const body = s.blocks.map(blockHtml).join('');
+  return `<section id="${s.id}"><h2>${escape(s.title)}</h2>${body}</section>`;
+}
+
+/** Cuerpo de la página pública /privacidad/ (el resto de la página lo arma vite.config.js). */
+export function legalPageBody() {
+  const sections = LEGAL_SECTIONS.map(sectionHtml).join('\n');
+  return `<p class="summary">${inlineHtml(LEGAL_SUMMARY)}</p>\n<p class="note">Última actualización: ${escape(LEGAL_UPDATED)}.</p>\n${sections}`;
+}

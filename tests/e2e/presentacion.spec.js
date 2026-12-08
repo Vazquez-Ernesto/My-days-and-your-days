@@ -45,3 +45,28 @@ test('visitar la presentación no rompe la app sin internet', async ({ page, con
   await page.goto('/');
   await app.expectRing('11', 'días para tu período'); // sigue abriendo la app, no la presentación
 });
+
+for (const colorScheme of ['light', 'dark']) {
+  test(`página pública de privacidad: accesible y con el mismo texto que la app (${colorScheme === 'dark' ? 'noche' : 'claro'})`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme });
+    await page.goto('/presentacion/');
+    await page.getByRole('link', { name: 'Privacidad y términos' }).click();
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Privacidad y términos');
+    const publicText = await page.locator('main').innerText();
+    const { violations } = await new AxeBuilder({ page }).withTags(TAGS).analyze();
+    expect(violations.map((v) => v.id)).toEqual([]);
+
+    // la pantalla de la app sale del mismo src/lib/legal.js: comparamos una frase de cada sección
+    await seed(page);
+    await page.goto('/');
+    await new App(page).openSettings();
+    await page.getByRole('button', { name: 'Privacidad y términos' }).click();
+    for (const s of await page.locator('details.legal-section').all()) {
+      await s.evaluate((d) => { d.open = true; });
+      const title = await s.locator('summary').innerText();
+      expect(publicText).toContain(title);
+      const firstLine = (await s.locator('.legal-section__body > *').first().innerText()).slice(0, 60);
+      expect(publicText).toContain(firstLine);
+    }
+  });
+}
