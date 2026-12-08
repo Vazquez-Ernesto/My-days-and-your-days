@@ -33,6 +33,33 @@ test.describe('modo pareja real (ella ↔ servidor ↔ él)', () => {
     await him.getByRole('button', { name: 'Vincular' }).click();
   }
 
+  /** Ella y él ya vinculados, con ella en Ajustes viendo "Vinculada ✓". */
+  async function linkedPair(browser) {
+    const phones = await openPhones(browser);
+    const { her, him, herApp, himApp } = phones;
+    await joinWith(him, himApp, await createInvite(her, herApp));
+    await expect(him.getByText('¡Listo, ya están vinculados! 💞')).toBeVisible();
+    await her.reload();
+    await herApp.openSettings();
+    await expect(her.getByText('Vinculada ✓')).toBeVisible();
+    return phones;
+  }
+
+  /** Él borra (Borrar todo o Desvincular): su teléfono se borra del servidor y ella queda desvinculada. */
+  async function himLeaves({ her, him, herApp, himApp }, open, confirm, warning) {
+    await him.getByRole('button', { name: 'Actualizar' }).click();
+    await himApp.openSettings();
+    await him.getByRole('button', { name: open }).click();
+    if (warning) await expect(him.getByText(warning)).toBeVisible();
+    const deleted = him.waitForResponse((r) => r.url().endsWith('/api/devices/me') && r.request().method() === 'DELETE');
+    await him.getByRole('button', { name: confirm }).click();
+    expect((await deleted).status()).toBe(204);
+    await expect(him.getByRole('heading', { name: 'Te damos la bienvenida a My Days' })).toBeVisible();
+    await her.reload();
+    await herApp.openSettings();
+    await expect(her.getByRole('button', { name: 'Invitar' })).toBeVisible();
+  }
+
   /**
    * Borra del servidor los dos teléfonos de la prueba (como "Borrar todo"). Esta prueba también corre
    * contra PRODUCCIÓN (npm run test:prod): sin esto, cada corrida dejaba 2 teléfonos que inflaban las métricas.
@@ -379,13 +406,7 @@ test.describe('modo pareja real (ella ↔ servidor ↔ él)', () => {
   });
 
   test('borrar todo: se borra también del servidor y él se entera', async ({ browser }) => {
-    const { her, him, herApp, himApp } = await openPhones(browser);
-    const link = await createInvite(her, herApp);
-    await joinWith(him, himApp, link);
-    await expect(him.getByText('¡Listo, ya están vinculados! 💞')).toBeVisible();
-    await her.reload();
-    await herApp.openSettings();
-    await expect(her.getByText('Vinculada ✓')).toBeVisible();
+    const { her, him, herApp, himApp } = await linkedPair(browser);
 
     // sin conexión: no borra nada y ofrece borrar solo el teléfono
     await her.context().setOffline(true);
@@ -406,47 +427,10 @@ test.describe('modo pareja real (ella ↔ servidor ↔ él)', () => {
   });
 
   test('él también puede borrar todo: se borra su dispositivo y ella queda desvinculada', async ({ browser }) => {
-    const { her, him, herApp, himApp } = await openPhones(browser);
-    const link = await createInvite(her, herApp);
-    await joinWith(him, himApp, link);
-    await expect(him.getByText('¡Listo, ya están vinculados! 💞')).toBeVisible();
-    await her.reload();
-    await herApp.openSettings();
-    await expect(her.getByText('Vinculada ✓')).toBeVisible();
-
-    await him.getByRole('button', { name: 'Actualizar' }).click();
-    await himApp.openSettings();
-    await him.getByRole('button', { name: 'Borrar todo' }).click();
-    await expect(him.getByText(/tu vínculo con Ana/)).toBeVisible();
-    const deleted = him.waitForResponse((r) => r.url().endsWith('/api/devices/me') && r.request().method() === 'DELETE');
-    await him.getByRole('button', { name: 'Sí, borrar todo' }).click();
-    expect((await deleted).status()).toBe(204);
-    await expect(him.getByRole('heading', { name: 'Te damos la bienvenida a My Days' })).toBeVisible();
-
-    await her.reload();
-    await herApp.openSettings();
-    await expect(her.getByRole('button', { name: 'Invitar' })).toBeVisible();
+    await himLeaves(await linkedPair(browser), 'Borrar todo', 'Sí, borrar todo', /tu vínculo con Ana/);
   });
 
   test('si él se desvincula, su teléfono se borra del servidor y ella queda desvinculada', async ({ browser }) => {
-    const { her, him, herApp, himApp } = await openPhones(browser);
-    const link = await createInvite(her, herApp);
-    await joinWith(him, himApp, link);
-    await expect(him.getByText('¡Listo, ya están vinculados! 💞')).toBeVisible();
-    await her.reload();
-    await herApp.openSettings();
-    await expect(her.getByText('Vinculada ✓')).toBeVisible();
-
-    await him.getByRole('button', { name: 'Actualizar' }).click();
-    await himApp.openSettings();
-    await him.getByRole('button', { name: 'Desvincular' }).click();
-    const deleted = him.waitForResponse((r) => r.url().endsWith('/api/devices/me') && r.request().method() === 'DELETE');
-    await him.getByRole('button', { name: 'Sí, desvincular' }).click();
-    expect((await deleted).status()).toBe(204);
-    await expect(him.getByRole('heading', { name: 'Te damos la bienvenida a My Days' })).toBeVisible();
-
-    await her.reload();
-    await herApp.openSettings();
-    await expect(her.getByRole('button', { name: 'Invitar' })).toBeVisible();
+    await himLeaves(await linkedPair(browser), 'Desvincular', 'Sí, desvincular');
   });
 });
