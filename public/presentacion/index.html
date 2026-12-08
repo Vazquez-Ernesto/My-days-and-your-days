@@ -1,0 +1,262 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- guía dark-mode: avisa desde el primer instante que hay tema oscuro (sin destello blanco) -->
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#fff5f8" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0b1430" media="(prefers-color-scheme: dark)">
+  <title>My Days — tu ciclo, privado y en pareja</title>
+  <meta name="description" content="Seguí tu ciclo menstrual sin cuenta y sin que tus datos salgan del teléfono. Y si querés, compartilo con tu pareja, cifrado de punta a punta.">
+  <meta property="og:title" content="My Days — tu ciclo, privado y en pareja">
+  <meta property="og:description" content="Seguí tu ciclo sin cuenta y sin que tus datos salgan del teléfono. Y si querés, compartilo con tu pareja, cifrado.">
+  <meta property="og:image" content="img/hoy-claro.jpg">
+  <meta property="og:locale" content="es_AR">
+  <link rel="icon" href="../icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+  <style>
+    :root {
+      color-scheme: light dark;
+      --bg: #fff5f8; --surface: #ffffff; --surface-2: #fff0f5; --border: #f6d9e3;
+      --text: #3b2030; --muted: #7f5a6a; --ink: #c2185b; --fill: #c92c64; --fertile-ink: #7448b8;
+      --shadow: 0 6px 24px rgb(255 92 141 / 0.14);
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0b1430; --surface: #14204a; --surface-2: #1b2a5c; --border: #26366e;
+        --text: #e9ecff; --muted: #a3aed6; --ink: #ff7aa5; --fertile-ink: #c4b0ff;
+        --shadow: 0 8px 30px rgb(0 0 0 / 0.45);
+      }
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    html { -webkit-text-size-adjust: 100%; }
+    body {
+      margin: 0; background: var(--bg); color: var(--text); line-height: 1.55;
+      font-family: Nunito, ui-rounded, "SF Pro Rounded", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    }
+    a { color: var(--ink); }
+    a:focus-visible, summary:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; border-radius: 8px; }
+    .wrap { width: min(1080px, 100% - 32px); margin-inline: auto; }
+    .skip { position: absolute; left: 16px; top: -48px; padding: 8px 14px; background: var(--surface); border-radius: 10px; z-index: 1; }
+    .skip:focus { top: 12px; }
+
+    header.top { display: flex; align-items: center; justify-content: space-between; padding-block: 16px; }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 1.15rem; color: var(--text); text-decoration: none; }
+    .brand img { width: 36px; height: 36px; }
+
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 12px 24px;
+      border-radius: 999px; font-weight: 800; text-decoration: none; border: 2px solid transparent;
+    }
+    .btn--primary { background: var(--fill); color: #fff; }
+    .btn--soft { background: var(--surface); color: var(--ink); border-color: var(--border); }
+    .btn--small { min-height: 40px; padding: 8px 18px; }
+
+    .hero { display: grid; gap: 32px; align-items: center; padding-block: 24px 56px; }
+    @media (min-width: 820px) { .hero { grid-template-columns: 1.1fr 0.9fr; } }
+    .hero h1 { font-size: clamp(2rem, 6vw, 3.2rem); line-height: 1.12; margin: 0 0 16px; text-wrap: balance; }
+    .hero h1 em { font-style: normal; color: var(--ink); }
+    .lead { font-size: 1.15rem; color: var(--muted); margin: 0 0 24px; text-wrap: pretty; }
+    .actions { display: flex; flex-wrap: wrap; gap: 12px; }
+    .note { font-size: 0.85rem; color: var(--muted); margin-top: 14px; }
+
+    .phone { justify-self: center; width: min(320px, 80vw); }
+    .phone img, .shot img {
+      display: block; width: 100%; height: auto; border-radius: 32px;
+      border: 6px solid var(--surface); box-shadow: var(--shadow);
+    }
+
+    section { padding-block: 40px; }
+    h2 { font-size: clamp(1.5rem, 4vw, 2.1rem); line-height: 1.2; margin: 0 0 8px; text-wrap: balance; }
+    .section-lead { color: var(--muted); margin: 0 0 28px; max-width: 60ch; }
+
+    .features { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); list-style: none; padding: 0; margin: 0; }
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: 24px; padding: 20px; box-shadow: var(--shadow); }
+    .card h3 { margin: 8px 0 6px; font-size: 1.1rem; }
+    .card p { margin: 0; color: var(--muted); }
+    .emoji { font-size: 1.8rem; line-height: 1; }
+
+    .shots { display: grid; gap: 24px; grid-template-columns: repeat(auto-fit, minmax(220px, 300px)); justify-content: center; }
+    .shot { margin: 0; }
+    .shot figcaption { text-align: center; color: var(--muted); font-size: 0.92rem; margin-top: 10px; }
+
+    .plans { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
+    .plan h3 { margin: 0; font-size: 1.3rem; }
+    .price { font-size: 1.6rem; font-weight: 800; margin: 6px 0 2px; }
+    .price small { font-size: 0.9rem; font-weight: 600; color: var(--muted); }
+    .plan ul { margin: 14px 0 0; padding-left: 1.2em; }
+    .plan li { margin-bottom: 6px; }
+    .plan--premium { border: 2px solid var(--ink); }
+
+    .install { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
+    .install ol { margin: 10px 0 0; padding-left: 1.3em; }
+
+    .faq { display: grid; gap: 10px; max-width: 760px; }
+    .faq details { background: var(--surface); border: 1px solid var(--border); border-radius: 18px; }
+    .faq summary { cursor: pointer; list-style: none; padding: 14px 18px; font-weight: 800; display: flex; justify-content: space-between; gap: 12px; min-height: 48px; align-items: center; }
+    .faq summary::-webkit-details-marker { display: none; }
+    .faq summary::after { content: '▾'; color: var(--ink); }
+    .faq details[open] summary::after { content: '▴'; }
+    .faq details p { margin: 0; padding: 0 18px 16px; color: var(--muted); }
+
+    .cta { text-align: center; background: var(--surface-2); border-radius: 32px; padding: 40px 20px; margin-block: 24px 48px; }
+    footer { border-top: 1px solid var(--border); padding-block: 24px 40px; color: var(--muted); font-size: 0.88rem; }
+    footer p { margin: 0 0 6px; }
+  </style>
+</head>
+<body>
+  <a class="skip" href="#contenido">Saltar al contenido</a>
+  <header class="top wrap">
+    <a class="brand" href="./"><img src="../icons/icon.svg" alt="" width="36" height="36">My Days</a>
+    <a class="btn btn--soft btn--small" href="../">Abrir la app</a>
+  </header>
+
+  <main id="contenido">
+    <div class="hero wrap">
+      <div>
+        <h1>Tu ciclo, <em>privado</em> y en pareja</h1>
+        <p class="lead">Seguí tu período, tu ventana fértil y cómo te sentís, sin crear una cuenta y sin que tus datos salgan del teléfono.
+          Y si querés, compartilo con tu pareja: viaja cifrado y ni nosotros lo podemos leer.</p>
+        <div class="actions">
+          <a class="btn btn--primary" href="../">Empezar gratis</a>
+          <a class="btn btn--soft" href="#instalar">Cómo instalarla</a>
+        </div>
+        <p class="note">Gratis para siempre. Premium opcional, con 7 días de prueba.</p>
+      </div>
+      <!-- guía optimize-image-priority: la captura principal es la imagen más grande de la pantalla (LCP) -->
+      <picture class="phone">
+        <source srcset="img/hoy-noche.jpg" media="(prefers-color-scheme: dark)">
+        <img src="img/hoy-claro.jpg" width="1170" height="2532" fetchpriority="high"
+          alt="Pantalla de inicio: un anillo muestra que faltan 11 días para el período, la fase del ciclo y el botón Me vino hoy.">
+      </picture>
+    </div>
+
+    <section class="wrap" aria-labelledby="por-que">
+      <h2 id="por-que">Pensada para vos (y para los dos)</h2>
+      <p class="section-lead">Todo lo que esperás de una app de ciclo, más dos cosas que casi ninguna hace bien: privacidad de verdad y un modo pareja que suma.</p>
+      <ul class="features">
+        <li class="card"><span class="emoji" aria-hidden="true">🔒</span><h3>Tus datos, en tu teléfono</h3>
+          <p>Sin cuenta, sin mail y sin rastreadores. Nada se manda a ningún lado salvo lo que vos elegís compartir.</p></li>
+        <li class="card"><span class="emoji" aria-hidden="true">💞</span><h3>Modo pareja</h3>
+          <p>Tu pareja ve tu fase, cómo te sentís y consejos para acompañarte. Vos decidís qué ve, y podés desvincularlo cuando quieras.</p></li>
+        <li class="card"><span class="emoji" aria-hidden="true">🔔</span><h3>Avisos a tiempo</h3>
+          <p>Antes del período, en la ventana fértil, para la píldora o la cita con tu médica/o. También con la app cerrada.</p></li>
+        <li class="card"><span class="emoji" aria-hidden="true">🩺</span><h3>Informe para la consulta</h3>
+          <p>Un resumen de tus ciclos en PDF o planilla para llevar a tu médica/o (Premium).</p></li>
+        <li class="card"><span class="emoji" aria-hidden="true">📶</span><h3>Anda sin internet</h3>
+          <p>Se instala en el inicio como una app y funciona aunque no tengas señal.</p></li>
+        <li class="card"><span class="emoji" aria-hidden="true">🌙</span><h3>De día y de noche</h3>
+          <p>Tema claro rosa y tema noche azul, o el que use tu teléfono.</p></li>
+      </ul>
+    </section>
+
+    <section class="wrap" aria-labelledby="como-se-ve">
+      <h2 id="como-se-ve">Así se ve</h2>
+      <p class="section-lead">Capturas reales de la app. Si tu teléfono está en modo oscuro, las ves con el tema noche.</p>
+      <div class="shots">
+        <figure class="shot">
+          <picture>
+            <source srcset="img/calendario-noche.jpg" media="(prefers-color-scheme: dark)">
+            <img src="img/calendario-claro.jpg" width="1170" height="2532" loading="lazy"
+              alt="Calendario de noviembre con el período del 3 al 7, la ventana fértil del 12 al 18 y emojis de lo registrado cada día.">
+          </picture>
+          <figcaption>El calendario: período, días fértiles y lo que registraste, con emojis.</figcaption>
+        </figure>
+        <figure class="shot">
+          <picture>
+            <source srcset="img/pareja-noche.jpg" media="(prefers-color-scheme: dark)">
+            <img src="img/pareja-claro.jpg" width="1170" height="2532" loading="lazy"
+              alt="Pantalla de él: compartiendo con Ana, faltan 18 días para su período y su momento es Sensible.">
+          </picture>
+          <figcaption>Lo que ve tu pareja: tu fase y cómo te sentís, si lo compartís.</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section class="wrap" aria-labelledby="precios">
+      <h2 id="precios">Precios</h2>
+      <p class="section-lead">Lo esencial es gratis. Premium suma estadísticas y herramientas para ir más a fondo.</p>
+      <div class="plans">
+        <div class="card plan">
+          <h3>Gratis</h3>
+          <p class="price">$0</p>
+          <ul>
+            <li>Calendario, predicción del período y ventana fértil</li>
+            <li>Registro diario: flujo, síntomas, ánimo, relaciones, peso y temperatura</li>
+            <li>Recordatorios</li>
+            <li>Modo pareja y cuestionario en pareja</li>
+            <li>Predicciones a 3 meses</li>
+          </ul>
+        </div>
+        <div class="card plan plan--premium">
+          <h3>Premium</h3>
+          <p class="price">USD 2,99 <small>por mes</small></p>
+          <p class="note">o USD 19,99 por año (ahorrás 44%). Se cobra en pesos con Mercado Pago. 7 días de prueba gratis y cancelás cuando quieras.</p>
+          <ul>
+            <li>Todo lo de Gratis</li>
+            <li>Estadísticas con gráficos: ciclos, síntomas por fase y ánimo</li>
+            <li>Patrones de síntomas por ciclo</li>
+            <li>Predicciones a 12 meses y vista anual del calendario</li>
+            <li>Informe para tu médica/o (PDF y planilla)</li>
+            <li>Bloqueo con PIN</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <section class="wrap" aria-labelledby="instalar">
+      <h2 id="instalar">Cómo instalarla</h2>
+      <p class="section-lead">No hace falta ninguna tienda: se instala desde el navegador en un minuto.</p>
+      <div class="install">
+        <div class="card"><h3>📱 iPhone</h3>
+          <ol>
+            <li>Abrí <a href="../">la app</a> en <strong>Safari</strong>.</li>
+            <li>Tocá <strong>Compartir</strong> (el cuadrado con la flecha).</li>
+            <li>Elegí <strong>Agregar a inicio</strong>.</li>
+          </ol>
+        </div>
+        <div class="card"><h3>🤖 Android</h3>
+          <ol>
+            <li>Abrí <a href="../">la app</a> en <strong>Chrome</strong>.</li>
+            <li>Tocá <strong>Instalar</strong> (o el menú ⋮ → Instalar app).</li>
+            <li>Listo: queda en tu inicio.</li>
+          </ol>
+        </div>
+      </div>
+    </section>
+
+    <section class="wrap" aria-labelledby="preguntas">
+      <h2 id="preguntas">Preguntas frecuentes</h2>
+      <!-- guía search-hidden-content: <details> nativo, la búsqueda del navegador encuentra el texto aunque esté cerrado -->
+      <div class="faq">
+        <details><summary>¿Necesito crear una cuenta?</summary>
+          <p>No. Abrís la app y empezás. No te pedimos mail, ni nombre real, ni contraseña.</p></details>
+        <details><summary>¿Mi pareja puede ver todo?</summary>
+          <p>No. Ve solo lo que elegís compartir. Tu nota privada y la píldora nunca se comparten, y si no compartís la fertilidad, no ve nada de eso.</p></details>
+        <details><summary>¿Quién más puede ver mis datos?</summary>
+          <p>Nadie. Lo que compartís se cifra en tu teléfono con una clave que solo tienen los dos teléfonos vinculados: nuestro servidor guarda datos que no puede leer.</p></details>
+        <details><summary>¿Sirve como método anticonceptivo?</summary>
+          <p>No. Las predicciones son estimaciones a partir de lo que registrás y no reemplazan la consulta con tu médica/o.</p></details>
+        <details><summary>¿Qué pasa si cambio de teléfono?</summary>
+          <p>Desde Ajustes → Copia de seguridad guardás un archivo (con contraseña si querés) y lo abrís en el teléfono nuevo.</p></details>
+        <details><summary>¿Puedo borrar todo?</summary>
+          <p>Sí. Ajustes → Borrar todo borra el teléfono y todo lo que haya en el servidor, y cancela la suscripción si tenías una.</p></details>
+      </div>
+    </section>
+
+    <div class="wrap">
+      <div class="cta">
+        <h2>Probala hoy, es gratis</h2>
+        <p class="section-lead" style="margin-inline: auto;">Sin cuenta y sin descargar nada de una tienda.</p>
+        <a class="btn btn--primary" href="../">Abrir My Days</a>
+      </div>
+    </div>
+  </main>
+
+  <footer class="wrap">
+    <p>My Days no es un dispositivo médico. Las predicciones son estimaciones y no sirven como método anticonceptivo.</p>
+    <p>La política de privacidad y los términos completos están en la app: Ajustes → Privacidad y términos.</p>
+  </footer>
+</body>
+</html>

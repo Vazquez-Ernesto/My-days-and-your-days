@@ -1,10 +1,12 @@
 // Service worker de My Days: hace que la app funcione sin internet.
 // Al cambiar algo importante, subí la versión para que se borre la caché vieja.
-const CACHE = 'mydays-v0.25.2';
+const CACHE = 'mydays-v0.26.0';
 // Rutas relativas a la ubicación del service worker (funciona también en una subcarpeta)
 // Al compilar, vite.config.js reemplaza el marcador por la lista de JS, CSS y la fuente de la app
 // (así hasta las pantallas que nunca se abrieron funcionan sin internet). En desarrollo queda vacía.
 const ASSETS = /* __ASSETS__ */ [];
+// Carpetas del sitio que no son parte de la app
+const OTHER_PAGES = ['./presentacion/'];
 const PRECACHE = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon.svg', ...ASSETS];
 
 self.addEventListener('install', (event) => {
@@ -23,6 +25,9 @@ self.addEventListener('fetch', (event) => {
   const { request } = event;
   const url = new URL(request.url);
   if (request.method !== 'GET' || url.origin !== self.location.origin) return;
+  // Otras páginas del sitio (la presentación) no son la app: van por la red, sin pasar por la caché.
+  // Si no, al visitarlas se guardaban como si fueran la app y sin internet se abría la página equivocada.
+  if (OTHER_PAGES.some((p) => url.pathname.startsWith(new URL(p, self.registration.scope).pathname))) return;
 
   if (request.mode === 'navigate') {
     // Páginas: primero red (para tener la última versión), si falla usamos la caché.
