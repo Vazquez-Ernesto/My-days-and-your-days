@@ -51,6 +51,9 @@ app:
     trial-days: 7
     back-url: ${MP_BACK_URL:https://vazquez-ernesto.github.io/My-days-and-your-days/#premium}
     api-base: https://api.mercadopago.com
+  metrics:
+    # Token para GET /api/admin/metrics (variable ADMIN_TOKEN). Vacío = el endpoint no existe.
+    admin-token: ${ADMIN_TOKEN:}
   cors:
     allowed-origins: >-
       http://localhost:5173,http://localhost:4173,https://vazquez-ernesto.github.io

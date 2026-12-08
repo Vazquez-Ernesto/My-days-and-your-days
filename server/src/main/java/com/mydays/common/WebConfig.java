@@ -26,7 +26,8 @@ public class WebConfig implements WebMvcConfigurer {
     /** Todas las rutas /api/** piden token, salvo el registro, la clave push, los precios y el aviso de Mercado Pago. */
     @Override
     public void addInterceptors(InterceptorRegistry registry) {
-        registry.addInterceptor(auth).addPathPatterns("/api/**").excludePathPatterns("/api/devices", "/api/push/public-key", "/api/billing/prices", "/api/billing/webhook");
+        registry.addInterceptor(auth).addPathPatterns("/api/**").excludePathPatterns("/api/devices", "/api/push/public-key", "/api/billing/prices", "/api/billing/webhook",
+                "/api/admin/**"); // métricas: tienen su propio token (ADMIN_TOKEN), no el de un teléfono
     }
 
     @Override

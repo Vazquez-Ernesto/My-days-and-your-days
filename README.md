@@ -34,6 +34,8 @@ src/
   screens/      Onboarding, Hoy, Calendario, Recordatorios, Yo, Ajustes, Planes, PIN
   styles.css    temas claro (blanco/rosa) y noche (azul/rosa oscuro)
 public/         manifest, service worker (offline) e íconos
+public/presentacion/  página de presentación (HTML estático) para compartir
+scripts/screenshots.mjs  regenera las capturas de la presentación
 tests/e2e/      tests Playwright + helpers (page object, fecha congelada, mocks)
 docs/ANALISIS-Y-ROADMAP.md   análisis de competencia y plan hasta la venta
 ```
@@ -53,3 +55,20 @@ La app se publica sola en **GitHub Pages** cada vez que se sube código a `main`
 
 Para recibir notificaciones en iPhone, la app tiene que estar instalada en el inicio (iOS 16.4 o más nuevo).
 Cada teléfono guarda sus propios datos: no se comparten entre dispositivos.
+
+## Métricas (para saber si se vende)
+
+El servidor puede mostrar **solo totales** (ningún dato de nadie): teléfonos que usan el servidor,
+parejas vinculadas y suscripciones por estado (nuevas y bajas de los últimos 30 días).
+
+1. En Render → mydays-server → Environment, agregá `ADMIN_TOKEN` con una clave larga al azar
+   (por ejemplo, la que te da un gestor de contraseñas). No la subas al repo.
+2. Consultalas:
+
+```bash
+curl -H "Authorization: Bearer TU_ADMIN_TOKEN" https://mydays-server.onrender.com/api/admin/metrics
+```
+
+Sin `ADMIN_TOKEN` el endpoint responde 404. Ojo: solo cuenta teléfonos que usaron el servidor
+(modo pareja, notificaciones o pagos); quien usa la app sola, sin servidor, no deja rastro. Es a propósito.
+
