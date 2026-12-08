@@ -30,11 +30,13 @@ public class BillingService {
     private final MercadoPago mp;
     private final SubscriptionRepository subs;
     private final WithdrawalRepository withdrawals;
+    private final ExchangeRates rates;
     private final Clock clock;
 
     public BillingService(BillingProperties props, MercadoPago mp, SubscriptionRepository subs,
-                          WithdrawalRepository withdrawals, Clock clock) {
+                          WithdrawalRepository withdrawals, ExchangeRates rates, Clock clock) {
         this.props = props;
+        this.rates = rates;
         this.mp = mp;
         this.subs = subs;
         this.withdrawals = withdrawals;
@@ -42,7 +44,8 @@ public class BillingService {
     }
 
     public record Price(BigDecimal usd, BigDecimal ars) { }
-    public record Prices(boolean enabled, int trialDays, Price monthly, Price yearly) { }
+    /** rate: la cotización usada (null si no hay ninguna: entonces no se vende). */
+    public record Prices(boolean enabled, int trialDays, Price monthly, Price yearly, ExchangeRates.Rate rate) { }
     /**
      * Estado del plan. withdrawUntil: hasta cuándo se puede usar el botón de arrepentimiento (null si ya no);
      * withdrawn: si se arrepintió de esta suscripción.
@@ -56,17 +59,25 @@ public class BillingService {
     public record WithdrawalResult(String code, Withdrawal.Refund refund, BigDecimal refundedArs, Status subscription) { }
 
     public Prices prices() {
-        return new Prices(props.enabled(), props.trialDays(),
-                new Price(props.monthlyUsd(), props.ars(BillingPeriod.MONTHLY)),
-                new Price(props.yearlyUsd(), props.ars(BillingPeriod.YEARLY)));
+        ExchangeRates.Rate rate = rates.current().orElse(null);
+        return new Prices(selling(), props.trialDays(),
+                new Price(props.monthlyUsd(), rate == null ? null : props.ars(BillingPeriod.MONTHLY, rate.arsPerUsd())),
+                new Price(props.yearlyUsd(), rate == null ? null : props.ars(BillingPeriod.YEARLY, rate.arsPerUsd())),
+                rate);
+    }
+
+    /** Se vende si está Mercado Pago y hay una cotización para pasar el precio a pesos. */
+    private boolean selling() {
+        return props.enabled() && rates.current().isPresent();
     }
 
     /** Crea la suscripción en Mercado Pago y devuelve el link para pagar. */
     @Transactional
     public String checkout(UUID deviceId, BillingPeriod period, String email) {
-        if (!props.enabled()) {
+        if (!selling()) {
             throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE, "BILLING_DISABLED", "Los pagos todavía no están habilitados");
         }
+        BigDecimal amountArs = props.ars(period, rates.current().orElseThrow().arsPerUsd()); // queda fijo en la suscripción
         Instant now = clock.instant();
         List<Subscription> previous = subs.findByDeviceIdOrderByCreatedAtDesc(deviceId);
         if (previous.stream().anyMatch(s -> MercadoPago.AUTHORIZED.equals(s.getStatus()))) {
@@ -75,7 +86,7 @@ public class BillingService {
         // La prueba gratis es una sola vez: si ya hubo una suscripción que llegó a activarse, no se repite.
         boolean usedTrial = previous.stream().anyMatch(s -> !MercadoPago.PENDING.equals(s.getStatus()));
 
-        Subscription sub = subs.save(new Subscription(UUID.randomUUID(), deviceId, period, props.ars(period), now));
+        Subscription sub = subs.save(new Subscription(UUID.randomUUID(), deviceId, period, amountArs, now));
         MercadoPago.Preapproval created = mp.create(new MercadoPago.NewPreapproval(
                 "My Days Premium (" + period.label + ")", sub.getId().toString(), email.trim(),
                 sub.getAmountArs(), period.months, usedTrial ? 0 : props.trialDays(), props.backUrl()));

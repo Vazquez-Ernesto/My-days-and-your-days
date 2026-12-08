@@ -17,7 +17,7 @@ export const LEGAL_SUMMARY = '**En corto:** tus datos viven en tu teléfono. Lo 
 
 /** Condiciones de Premium: van en "Términos de uso" y en la pantalla de planes, antes de pagar. */
 export const SUBSCRIPTION_TERMS = [
-  'Premium cuesta USD 2,99 por mes o USD 19,99 por año, cobrados en pesos por Mercado Pago al valor del día de la contratación.',
+  'Premium cuesta USD 2,99 por mes o USD 19,99 por año, cobrados en pesos por Mercado Pago al dólar oficial (Banco Nación, venta) del día de la contratación.',
   'Los primeros 7 días son de prueba sin cargo (una sola vez por teléfono).',
   'Se renueva sola hasta que la canceles. Podés cancelarla cuando quieras desde Ajustes; Premium sigue hasta el final del período ya pagado.',
   'Si cambiás de teléfono, la pasás al nuevo con un código de recuperación (Premium → Si cambiás de teléfono), sin crear una cuenta.',

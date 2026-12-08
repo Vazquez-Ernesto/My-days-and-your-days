@@ -4,7 +4,7 @@ import { PLANS, COMPARE } from '../state/plans.js';
 import { api, errorText, ApiError } from '../lib/api.js';
 import { API_URL } from '../lib/config.js';
 import { formatLong, todayISO } from '../lib/dates.js';
-import { formatArs, formatUsd, yearlySaving, billingSummary, safeCheckoutUrl, billingOf } from '../lib/billing.js';
+import { formatArs, formatUsd, yearlySaving, billingSummary, safeCheckoutUrl, billingOf, rateText } from '../lib/billing.js';
 import { SubscriptionTerms } from './Privacy.jsx';
 import { isPlayBuild } from '../lib/distribution.js';
 import Mascot from '../components/Mascot.jsx';
@@ -120,7 +120,7 @@ function Offer({ prices, onDemo }) {
       </button>
       <p className="disclaimer center">
         {prices.enabled
-          ? <>Pagás con Mercado Pago (tarjeta, débito o saldo). {trial ? `No se cobra nada durante los ${trial} días de prueba. ` : ''}Cancelá cuando quieras desde Ajustes.</>
+          ? <>{rateText(prices.rate) && <>{rateText(prices.rate)} </>}Pagás con Mercado Pago (tarjeta, débito o saldo). {trial ? `No se cobra nada durante los ${trial} días de prueba. ` : ''}Cancelá cuando quieras desde Ajustes.</>
           : <>Demo: los pagos todavía no están habilitados y no se realiza ningún cobro.</>}
       </p>
       <details className="plan-terms">

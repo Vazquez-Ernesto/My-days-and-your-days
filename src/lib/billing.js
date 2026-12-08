@@ -26,6 +26,13 @@ export function safeCheckoutUrl(raw) {
   return url.protocol === 'https:' && trusted ? url.href : null;
 }
 
+/** Con qué cotización se pasó el precio a pesos (la manda el servidor). */
+export function rateText(rate) {
+  if (!rate?.arsPerUsd) return null;
+  const value = formatArs(rate.arsPerUsd);
+  return rate.source === 'oficial' ? `Al dólar oficial de hoy (${value}).` : `Con un dólar a ${value}.`;
+}
+
 /** Precio mensual equivalente del plan anual, para mostrar el ahorro. */
 export function yearlySaving(prices) {
   const monthly = Number(prices.monthly.usd);

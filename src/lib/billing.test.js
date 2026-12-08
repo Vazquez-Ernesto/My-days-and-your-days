@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { formatArs, formatUsd, yearlySaving, isReturnFromCheckout, planFromServer, billingSummary, safeCheckoutUrl, billingOf, canWithdraw } from './billing.js';
+import { formatArs, formatUsd, yearlySaving, isReturnFromCheckout, planFromServer, billingSummary, safeCheckoutUrl, billingOf, canWithdraw, rateText } from './billing.js';
 
 const prices = { enabled: true, trialDays: 7, monthly: { usd: 2.99, ars: 4485 }, yearly: { usd: 19.99, ars: 29985 } };
 
@@ -48,6 +48,12 @@ describe('suscripción Premium', () => {
     expect(safeCheckoutUrl('https://evilmercadopago.com.ar/x')).toBeNull();
     expect(safeCheckoutUrl('javascript:alert(1)')).toBeNull();
     expect(safeCheckoutUrl('no es un link')).toBeNull();
+  });
+
+  it('dice con qué dólar se calculó el precio en pesos', () => {
+    expect(rateText({ arsPerUsd: 1455.5, source: 'oficial' })).toBe('Al dólar oficial de hoy ($ 1.456).');
+    expect(rateText({ arsPerUsd: 1450, source: 'manual' })).toBe('Con un dólar a $ 1.450.');
+    expect(rateText(null)).toBeNull();
   });
 
   it('resume el estado en castellano', () => {
