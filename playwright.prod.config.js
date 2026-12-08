@@ -9,7 +9,8 @@ export default defineConfig({
   testDir: './tests/e2e',
   testMatch: 'couple.spec.js',
   grep: /vincular, compartir/,
-  timeout: 120_000, // el plan gratis de Render puede tardar ~1 min en despertar
+  globalSetup: './tests/prod-wake.js', // despierta el servidor antes de empezar
+  timeout: 120_000,
   reporter: 'list',
   use: { baseURL: 'http://localhost:4173', trace: 'off', locale: 'es-AR', timezoneId: 'America/Argentina/Buenos_Aires' },
   projects: [{ name: 'iphone-13', use: { ...devices['iPhone 13'], defaultBrowserType: 'chromium' } }],
