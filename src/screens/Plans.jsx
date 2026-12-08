@@ -7,6 +7,7 @@ import { formatLong, todayISO } from '../lib/dates.js';
 import { formatArs, formatUsd, yearlySaving, billingSummary, safeCheckoutUrl, billingOf, rateText } from '../lib/billing.js';
 import { SubscriptionTerms } from './Privacy.jsx';
 import { isPlayBuild } from '../lib/distribution.js';
+import { track } from '../lib/usage.js';
 import Mascot from '../components/Mascot.jsx';
 import { RecoveryCode, RecoverForm } from '../components/Recovery.jsx';
 
@@ -203,6 +204,10 @@ export default function Plans({ onClose, returning = false, onRefresh, onWithdra
     d.addEventListener('close', closed);
     return () => d.removeEventListener('close', closed);
   }, [onClose]);
+
+  // métricas anónimas: "alguien vio Premium hoy" (no al volver de pagar)
+  const usageOn = state.settings.usageStats !== false;
+  useEffect(() => { if (!returning) track('plans_view', usageOn); }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     if (!API_URL) return;

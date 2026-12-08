@@ -8,6 +8,7 @@ import { addDays, formatLong } from '../lib/dates.js';
 import { demoSnapshot, parseInvite } from '../lib/partner.js';
 import { api, errorText, ApiError } from '../lib/api.js';
 import { API_URL } from '../lib/config.js';
+import { track } from '../lib/usage.js';
 import { isIOS, isStandalone } from '../lib/install.js';
 
 
@@ -84,6 +85,7 @@ export default function Onboarding() {
       periodDays: startPeriod([], lastStart, periodLength),
       settings: { ...state.settings, cycleLength, periodLength },
     });
+    track('onboarded', state.settings.usageStats !== false);
   };
 
   // guía `forms` (formularios de varios pasos): al cambiar de paso, el foco va al título nuevo

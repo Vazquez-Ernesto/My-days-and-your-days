@@ -161,7 +161,16 @@ curl -H "Authorization: Bearer TU_ADMIN_TOKEN" https://mydays-server.onrender.co
 - Sin token → **401**. Si `ADMIN_TOKEN` no está cargado en Render → **404**.
 - `npm run test:prod` crea 2 teléfonos de prueba (ella y él) y **los borra al terminar**, así no inflan las
   métricas. Los de las corridas anteriores al 8/12/2026 siguen contando en el total (no se tocan datos de la base a mano).
-- Quien usa la app sola, sin servidor, no deja rastro. Es a propósito.
+- **Embudo (`funnel`, últimos 30 días)** con las métricas anónimas de la app (`POST /api/usage`, sin token):
+  - `activeDays` / `activePartnerDays`: días-teléfono de uso de ella / de él (cada teléfono cuenta 1 vez por día).
+    `activePerDayLast7`: promedio de teléfonos de ella por día en la última semana.
+  - `onboarded`: bienvenidas completadas. `plansViews`: teléfonos que abrieron Premium (1 vez por día).
+  - `checkoutsStarted` → `activated`: empezaron a pagar → suscripción activada (salen de la base, no de la app).
+  - `byChannel`: lo mismo separado en `web` y `play` (Google Play).
+  - Conversión aproximada: `activated / plansViews` (cuántos de los que miran Premium terminan pagando).
+- Las métricas anónimas no guardan IP ni identificador: solo totales por día (`usage_counts`). Cada IP puede
+  mandar hasta 30 avisos por hora (el límite vive en memoria). Quien las apaga en Ajustes no manda nada,
+  y quien usa la app sin servidor configurado tampoco.
 
 ## Privacidad y datos
 

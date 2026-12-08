@@ -41,7 +41,10 @@ export const LEGAL_SECTIONS = [
     blocks: [
       'Tus períodos, registros diarios (flujo, síntomas, ánimo, relaciones, peso, temperatura, píldora), notas y ajustes se guardan '
         + '**solo en este teléfono**. No salen de él salvo que vos lo decidas (modo pareja o copia de seguridad).',
-      'No usamos herramientas de analítica, rastreadores ni publicidad de terceros.',
+      'No usamos herramientas de analítica de terceros, rastreadores ni publicidad.',
+      '**Estadísticas anónimas**: para saber si la app crece, el teléfono le avisa al servidor, sin ningún identificador, '
+        + 'cuando se usa la app ese día, cuando terminás la bienvenida y cuando abrís Premium. El servidor solo suma totales por día: '
+        + 'no guarda tu IP ni nada que te identifique, y no lleva datos de tu ciclo. Las apagás en Ajustes → Estadísticas anónimas de uso.',
     ],
   },
   {

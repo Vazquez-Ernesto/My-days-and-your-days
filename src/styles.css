@@ -984,3 +984,7 @@ h1, h2, .card__title { font-weight: 800; }
 .withdrawal__done { display: flex; flex-direction: column; gap: 12px; }
 .withdrawal a.btn { text-decoration: none; text-align: center; }
 .withdraw-link { align-self: center; }
+
+/* Ajustes → estadísticas anónimas: texto a la izquierda, interruptor a la derecha */
+.usage-toggle { display: flex; gap: 12px; align-items: flex-start; margin-top: 14px; }
+.usage-toggle p { margin: 4px 0 0; }

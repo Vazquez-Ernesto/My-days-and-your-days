@@ -83,6 +83,7 @@ Los errores vuelven como `{ "status": 410, "code": "INVITE_EXPIRED", "detail": "
 | POST | `/api/billing/recovery-code` | ella | crea un código para pasar Premium a otro teléfono (se guarda solo su hash) |
 | POST | `/api/billing/recover` | ella | `{ "code": "…" }`: pasa la suscripción a este teléfono; el código sirve una vez |
 | POST | `/api/billing/withdraw` | ella | botón de arrepentimiento (10 días): cancela, devuelve lo cobrado, termina Premium → `{ code, refund, refundedArs, subscription }` |
+| POST | `/api/usage` | cualquiera | métrica anónima `{ event, channel }` (sin token; solo suma totales por día) → 204 |
 | GET | `/api/admin/withdrawals` | admin | devoluciones pendientes (para hacerlas a mano) |
 | POST | `/api/admin/withdrawals/{code}/refunded` | admin | marca hecha una devolución pendiente |
 | POST | `/api/billing/webhook` | Mercado Pago | aviso de cambios (se re-consulta a Mercado Pago) |
