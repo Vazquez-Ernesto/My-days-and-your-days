@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import SyncNotice from '../../components/SyncNotice.jsx';
 import { useStore } from '../../state/store.jsx';
+import { forgetPartnerDevice } from '../../lib/account.js';
 import CycleRing from '../../components/CycleRing.jsx';
 import CycleTimeline from '../../components/CycleTimeline.jsx';
 import Header from '../../components/Header.jsx';
@@ -25,6 +26,7 @@ const PARTNER_PHASE = {
 export default function PartnerHome({ snapshot, preview = false, onSettings, onClose, onSync, syncError, onQuiz }) {
   const { today, reminders, markMomentSeen, sendReply, state, unlinkPartner } = useStore();
   const [sent, setSent] = useState(null);
+  const [leaving, setLeaving] = useState(false);
   const online = !snapshot.demo && Boolean(state.cloud.pairId);
   const view = snapshotView(snapshot, today);
   const s = view?.summary;
@@ -57,7 +59,11 @@ export default function PartnerHome({ snapshot, preview = false, onSettings, onC
           <Mascot mood="sad" size={110} className="center-block" />
           <h2>Ya no estás vinculado</h2>
           <p className="muted">Tu pareja terminó el vínculo, así que ya no podés ver su ciclo.</p>
-          <button className="btn btn--primary" onClick={unlinkPartner}>Volver al inicio</button>
+          <button className="btn btn--primary" disabled={leaving} onClick={async () => {
+            setLeaving(true);
+            await forgetPartnerDevice(state.cloud);
+            unlinkPartner();
+          }}>Volver al inicio</button>
         </div>
       </section>
     );

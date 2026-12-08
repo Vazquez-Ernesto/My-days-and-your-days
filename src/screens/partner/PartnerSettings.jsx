@@ -3,6 +3,7 @@ import { useStore } from '../../state/store.jsx';
 import Header from '../../components/Header.jsx';
 import { timeAgo } from '../../lib/partner.js';
 import { api } from '../../lib/api.js';
+import { forgetPartnerDevice } from '../../lib/account.js';
 import ProfileCard from '../../components/ProfileCard.jsx';
 import DeleteAll from '../../components/DeleteAll.jsx';
 
@@ -32,6 +33,7 @@ export default function PartnerSettings({ onBack }) {
                 setBusy(true);
                 const c = state.cloud;
                 if (c.pairId && !state.partner.unlinked) await api.unlink(c.token, c.pairId).catch(() => {});
+                await forgetPartnerDevice(c);
                 unlinkPartner();
               }}>Sí, desvincular</button>
             </div>
