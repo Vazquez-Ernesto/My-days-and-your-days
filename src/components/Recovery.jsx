@@ -11,7 +11,7 @@ const billingOf = (me) => ({ status: me.status, period: me.period, nextPaymentAt
 
 /**
  * Botón de copiar (guía `copy-button`): texto visible como nombre, sin deshabilitarlo mientras muestra
- * el resultado, y un role="status" FUERA del botón que avisa "Copiado" o el error a todos por igual.
+ * el resultado, y un <output> (rol status) FUERA del botón que avisa "Copiado" o el error a todos por igual.
  */
 function CopyButton({ text, label }) {
   const [message, setMessage] = useState('');
@@ -28,7 +28,7 @@ function CopyButton({ text, label }) {
   return (
     <span className="copy">
       <button type="button" className="btn btn--soft btn--small" onClick={() => { void copy(); }}>{label}</button>
-      <span className="copy__tip" role="status">{message}</span>
+      <output className="copy__tip">{message}</output>
     </span>
   );
 }
