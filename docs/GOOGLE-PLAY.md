@@ -16,9 +16,10 @@ se publica en GitHub Pages, la app de Play se actualiza sola.
 | Capturas, imagen destacada y textos de la ficha | ✅ `docs/google-play/` y abajo |
 | Versión de Play sin Mercado Pago | ✅ |
 | Cobros en la web con Mercado Pago (producción) | ✅ activos — ver [`PRODUCCION.md`](PRODUCCION.md#mercado-pago) |
-| Mail de contacto en la ficha y en la política | ⏳ falta elegirlo |
-| Dominio para `assetlinks.json` (paso 0) | ⏳ falta decidir: repo `Vazquez-Ernesto.github.io` o dominio propio |
+| Mail de contacto en la ficha y en la política | ✅ `ernestoalexisvazquez@gmail.com` (en la política, la presentación y la ficha) |
+| Dominio para `assetlinks.json` (paso 0) | ⏳ elegido: **opción A**, repo `Vazquez-Ernesto.github.io` (falta crearlo; el `assetlinks.json` se completa en el paso 3) |
 | Cuenta de Play Console | ⏳ |
+| Testers para la prueba cerrada (12+) | ⏳ buscando |
 | Paquete `.aab` con PWABuilder (paso 1) | ⏳ |
 | Prueba cerrada 12 personas × 14 días | ⏳ |
 | Cobro con Google Play Billing | 🔜 etapa 2 |
@@ -47,6 +48,13 @@ se publica en GitHub Pages, la app de Play se actualiza sola.
    - **B (recomendada si vas a vender):** un dominio propio (por ejemplo `mydays.com.ar`, se registra en NIC Argentina)
      apuntado a GitHub Pages. Queda más profesional para la tienda, la presentación y Mercado Pago.
    Sin esto la app funciona igual, pero muestra una barra con la dirección arriba.
+
+### Crear el sitio `Vazquez-Ernesto.github.io` (opción A, elegida)
+1. GitHub → **New repository** → nombre exacto **`Vazquez-Ernesto.github.io`**, **público**, tildá "Add a README".
+2. **Settings → Pages:** Source = *Deploy from a branch*, rama `main`, carpeta `/ (root)`.
+3. Avisale a Claude: suma al repo un `.nojekyll`, un `index.html` que redirige a My Days y, cuando tengas
+   el paquete (paso 1) y la huella de Play (paso 3), el `.well-known/assetlinks.json`.
+4. Probalo: `https://vazquez-ernesto.github.io/` tiene que llevarte a la app.
 
 ## Paso 1 — Generar el paquete con PWABuilder
 
@@ -138,5 +146,7 @@ Google se queda con una comisión de las suscripciones.
 > Estadísticas con gráficos, patrones de síntomas, predicciones a 12 meses, vista anual e informe en PDF para tu médica/o.
 >
 > My Days no es un dispositivo médico: las predicciones son estimaciones y no sirven como método anticonceptivo.
+
+**Mail de contacto (obligatorio en la ficha):** ernestoalexisvazquez@gmail.com
 
 **Categoría:** Salud y bienestar · **Etiquetas:** ciclo menstrual, período, fertilidad

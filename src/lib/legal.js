@@ -3,9 +3,13 @@
 // piden Google Play y Mercado Pago. Así las dos versiones nunca se desfasan.
 //
 // Formato de cada bloque: un texto es un párrafo; { list: [...] } una lista; { h3 } un subtítulo;
-// { note } una aclaración en letra chica. Dentro de un texto, **así** va en negrita.
+// { note } una aclaración en letra chica; { email } un link para escribirnos.
+// Dentro de un texto, **así** va en negrita.
 
 export const LEGAL_UPDATED = '8 de diciembre de 2026';
+
+/** Mail de contacto: va en la política, en la presentación y en la ficha de Google Play. */
+export const CONTACT_EMAIL = 'ernestoalexisvazquez@gmail.com';
 
 export const LEGAL_SUMMARY = '**En corto:** tus datos viven en tu teléfono. Lo que compartís con tu pareja viaja cifrado y ni nosotros lo podemos leer. '
   + 'No hay cuenta, no pedimos tu nombre real y no vendemos ni usamos tus datos para publicidad.';
@@ -72,6 +76,8 @@ export const LEGAL_SECTIONS = [
         '**Borrarlos**: Ajustes → Borrar todo. Se borra este teléfono y todo lo que hay en el servidor '
           + '(el vínculo, lo compartido, las notificaciones) y se cancela la suscripción si tenías una.',
       ] },
+      'Si algo no te funciona o querés que lo hagamos por vos, escribinos:',
+      { email: CONTACT_EMAIL },
       { note: 'La Agencia de Acceso a la Información Pública es la autoridad de control de la Ley 25.326 y atiende '
         + 'las denuncias por incumplimiento.' },
     ],
@@ -84,6 +90,13 @@ export const LEGAL_SECTIONS = [
       'Usá la app para vos y con tu consentimiento: no la uses para registrar o mirar los datos de otra persona sin que lo sepa.',
       { h3: 'Premium' },
       { list: SUBSCRIPTION_TERMS },
+    ],
+  },
+  {
+    id: 'contacto', title: 'Contacto',
+    blocks: [
+      'Para consultas, problemas, devoluciones o cualquier pedido sobre tus datos, escribinos. Respondemos en español.',
+      { email: CONTACT_EMAIL },
     ],
   },
 ];
@@ -104,6 +117,7 @@ export function blockHtml(b) {
   if (b.list) return `<ul>${b.list.map(listItem).join('')}</ul>`;
   if (b.h3) return `<h3>${escape(b.h3)}</h3>`;
   if (b.note) return `<p class="note">${inlineHtml(b.note)}</p>`;
+  if (b.email) return `<p><a href="mailto:${escape(b.email)}">${escape(b.email)}</a></p>`;
   return '';
 }
 

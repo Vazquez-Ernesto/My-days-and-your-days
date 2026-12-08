@@ -11,10 +11,11 @@ function Block({ block }) {
   if (block.list) return <ul>{block.list.map((li) => <li key={li}><Inline text={li} /></li>)}</ul>;
   if (block.h3) return <h3>{block.h3}</h3>;
   if (block.note) return <p className="muted small"><Inline text={block.note} /></p>;
+  if (block.email) return <p><a href={`mailto:${block.email}`}>{block.email}</a></p>;
   return null;
 }
 
-const blockKey = (b) => (typeof b === 'string' ? b : b.h3 ?? b.note ?? b.list.join('|'));
+const blockKey = (b) => (typeof b === 'string' ? b : b.h3 ?? b.note ?? b.email ?? b.list.join('|'));
 
 /** Condiciones de Premium: se muestran en Términos y en la pantalla de planes, antes de pagar. */
 export function SubscriptionTerms() {

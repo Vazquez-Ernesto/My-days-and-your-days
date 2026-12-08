@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { inlineParts, blockHtml, legalPageBody, LEGAL_SECTIONS, SUBSCRIPTION_TERMS } from './legal.js';
+import { inlineParts, blockHtml, legalPageBody, LEGAL_SECTIONS, SUBSCRIPTION_TERMS, CONTACT_EMAIL } from './legal.js';
 
 describe('texto legal', () => {
   it('**negrita** en trozos', () => {
@@ -18,8 +18,15 @@ describe('texto legal', () => {
     for (const t of SUBSCRIPTION_TERMS) expect(html).toContain(t.replace(/"/g, '&quot;'));
   });
 
+  it('el mail de contacto es un link mailto, en Derechos y en Contacto', () => {
+    expect(blockHtml({ email: 'a@b.com' })).toBe('<p><a href="mailto:a@b.com">a@b.com</a></p>');
+    const html = legalPageBody();
+    expect(html.split(`href="mailto:${CONTACT_EMAIL}"`).length - 1).toBe(2);
+    expect(html).toContain('<section id="contacto">');
+  });
+
   it('no quedan ** sueltos (una negrita sin cerrar)', () => {
-    const texts = LEGAL_SECTIONS.flatMap((s) => s.blocks).flatMap((b) => (typeof b === 'string' ? [b] : b.list ?? [b.note ?? '']));
+    const texts = LEGAL_SECTIONS.flatMap((s) => s.blocks).flatMap((b) => (typeof b === 'string' ? [b] : b.list ?? [b.note ?? b.email ?? '']));
     for (const t of texts) expect(t.split('**').length % 2, t).toBe(1);
   });
 });
