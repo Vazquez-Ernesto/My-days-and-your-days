@@ -40,6 +40,10 @@ Render → **mydays-server** → **Environment**. Ninguna va en el repo ni en el
 | `MP_USD_RATE` | pesos por dólar **de respaldo**, solo el número (ej. `1450`): se usa hasta que llega la cotización automática o si falla | ✅ cargada |
 | `MP_BACK_URL` | opcional: a dónde vuelve la persona después de pagar | por defecto `…/#premium` |
 | `APP_URL` | opcional: a dónde redirige la raíz del servidor | por defecto la app en GitHub Pages |
+| `PLAY_PACKAGE_NAME` | Package ID de la app de Google Play (ej. `ar.mydays.app`). Sin esta y la siguiente, el cobro con Google Play queda apagado | ⏳ cuando esté la app en Play Console |
+| `PLAY_SERVICE_ACCOUNT_JSON` | el JSON completo de la cuenta de servicio con acceso a la API de Google Play (**es una contraseña**) | ⏳ |
+| `PLAY_RTDN_TOKEN` | clave al azar que va en la URL de los avisos de Google (Pub/Sub) | ⏳ |
+| `PLAY_PRODUCT_MONTHLY` / `PLAY_PRODUCT_YEARLY` | opcionales: IDs de los productos | por defecto `premium_mensual` / `premium_anual` |
 | `VAPID_SUBJECT` | opcional: quién manda las notificaciones push | por defecto la URL de la app (las claves VAPID las genera el servidor y las guarda en la base) |
 
 Después de cambiar una variable: **Save, rebuild, and deploy**.
@@ -144,7 +148,10 @@ Las métricas muestran `withdrawalsLast30Days` y `pendingRefunds` (si es mayor a
 > Si no la encuentra, el pedido queda PENDIENTE (nunca se da por devuelto algo que no se devolvió).
 
 ### En Google Play
-La versión de Play **no ofrece Mercado Pago** (Google exige su sistema de cobro). Ver [`GOOGLE-PLAY.md`](GOOGLE-PLAY.md).
+La versión de Play **no ofrece Mercado Pago** (Google exige su sistema de cobro): cobra con Google Play Billing.
+Cómo configurarlo (productos, cuenta de servicio, avisos por Pub/Sub): [`GOOGLE-PLAY.md`](GOOGLE-PLAY.md#cobros-en-la-versión-de-play).
+Los arrepentimientos de compras de Play se devuelven con Google (*revoke*); si Google no deja, quedan PENDIENTES
+y se devuelven a mano desde Play Console → Pedidos.
 
 ## Métricas
 
@@ -185,7 +192,7 @@ curl -H "Authorization: Bearer TU_ADMIN_TOKEN" https://mydays-server.onrender.co
 - [ ] Cambiar la contraseña de Neon (se compartió en un chat): Neon → Roles → Reset password, y actualizar `DATABASE_URL` en Render.
 - [ ] Cambiar `ADMIN_TOKEN` si se pegó en algún chat.
 - [ ] Activar la verificación en dos pasos de GitHub (obligatoria desde el 6/1/2027).
-- Nunca subir al repo ni pegar en chats: `DATABASE_URL`, `ADMIN_TOKEN`, `MP_ACCESS_TOKEN`, claves VAPID, keystore de Android.
+- Nunca subir al repo ni pegar en chats: `DATABASE_URL`, `ADMIN_TOKEN`, `MP_ACCESS_TOKEN`, `PLAY_SERVICE_ACCOUNT_JSON`, `PLAY_RTDN_TOKEN`, claves VAPID, keystore de Android.
 
 ## Tests y publicación
 

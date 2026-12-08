@@ -76,7 +76,7 @@ Los errores vuelven como `{ "status": 410, "code": "INVITE_EXPIRED", "detail": "
 | DELETE | `/api/push/subscription` | los dos | desactiva las notificaciones |
 | PUT | `/api/push/schedule` | los dos | reemplaza los recordatorios programados (cifrados) |
 | POST | `/api/push/test` | los dos | manda una notificación de prueba |
-| GET | `/api/billing/prices` | cualquiera | precios en USD y en pesos, y si los pagos están habilitados |
+| GET | `/api/billing/prices` | cualquiera | precios en USD y en pesos, si los pagos están habilitados y los productos de Google Play (`play`) |
 | POST | `/api/billing/checkout` | ella | crea la suscripción en Mercado Pago → `{ checkoutUrl }` |
 | GET | `/api/billing/me` | ella | plan y estado de la suscripción de este teléfono |
 | POST | `/api/billing/cancel` | ella | cancela los próximos cobros |
@@ -86,6 +86,8 @@ Los errores vuelven como `{ "status": 410, "code": "INVITE_EXPIRED", "detail": "
 | POST | `/api/usage` | cualquiera | métrica anónima `{ event, channel }` (sin token; solo suma totales por día) → 204 |
 | GET | `/api/admin/withdrawals` | admin | devoluciones pendientes (para hacerlas a mano) |
 | POST | `/api/admin/withdrawals/{code}/refunded` | admin | marca hecha una devolución pendiente |
+| POST | `/api/billing/play/verify` | ella | `{ "purchaseToken": "…" }`: compra o restauración en la app de Google Play; se verifica con Google y se confirma |
+| POST | `/api/billing/play/rtdn?token=…` | Google (Pub/Sub) | aviso de cambios de Google Play (se re-consulta a Google) |
 | POST | `/api/billing/webhook` | Mercado Pago | aviso de cambios (se re-consulta a Mercado Pago) |
 | DELETE | `/api/devices/me` | los dos | Borrar todo: cancela la suscripción y borra todo del servidor |
 | GET | `/actuator/health` | hosting | ¿está vivo? |
@@ -94,7 +96,7 @@ Los errores vuelven como `{ "status": 410, "code": "INVITE_EXPIRED", "detail": "
 `UNAUTHORIZED` · `INVITE_NOT_FOUND` · `INVITE_EXPIRED` · `CANNOT_JOIN_OWN_INVITE` · `ALREADY_PAIRED` ·
 `NO_PAIR` · `PAIR_NOT_FOUND` · `NOT_A_MEMBER` · `OWNER_ONLY` · `NO_SNAPSHOT` · `PAIR_NOT_ACTIVE` ·
 `MESSAGE_TOO_LARGE` · `VALIDATION_ERROR` · `MALFORMED_JSON` · `PUSH_ENDPOINT_NOT_ALLOWED` · `PUSH_KEYS_INVALID` ·
-`NO_PUSH_SUBSCRIPTION` · `SCHEDULE_TOO_LARGE` · `PROFILE_TOO_LARGE` · `NO_SUBSCRIPTION` · `ALREADY_PREMIUM` · `RECOVERY_CODE_INVALID` · `WITHDRAWAL_EXPIRED` · `PAYMENT_PROVIDER_ERROR`
+`NO_PUSH_SUBSCRIPTION` · `SCHEDULE_TOO_LARGE` · `PROFILE_TOO_LARGE` · `NO_SUBSCRIPTION` · `ALREADY_PREMIUM` · `RECOVERY_CODE_INVALID` · `WITHDRAWAL_EXPIRED` · `PAYMENT_PROVIDER_ERROR` · `PURCHASE_NOT_FOUND`
 
 ## Producción (Neon)
 

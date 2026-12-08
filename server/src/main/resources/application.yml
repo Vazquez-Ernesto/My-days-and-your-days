@@ -54,6 +54,14 @@ app:
     trial-days: 7
     back-url: ${MP_BACK_URL:https://vazquez-ernesto.github.io/My-days-and-your-days/#premium}
     api-base: https://api.mercadopago.com
+  play:
+    # Cobro dentro de la app de Google Play. Sin PLAY_PACKAGE_NAME y PLAY_SERVICE_ACCOUNT_JSON, queda apagado.
+    package-name: ${PLAY_PACKAGE_NAME:}
+    service-account-json: ${PLAY_SERVICE_ACCOUNT_JSON:}
+    monthly-product: ${PLAY_PRODUCT_MONTHLY:premium_mensual}
+    yearly-product: ${PLAY_PRODUCT_YEARLY:premium_anual}
+    rtdn-token: ${PLAY_RTDN_TOKEN:}   # va en la URL de las notificaciones de Play: /api/billing/play/rtdn?token=...
+    api-base: https://androidpublisher.googleapis.com
   metrics:
     # Token para GET /api/admin/metrics (variable ADMIN_TOKEN). Vacío = el endpoint no existe.
     admin-token: ${ADMIN_TOKEN:}

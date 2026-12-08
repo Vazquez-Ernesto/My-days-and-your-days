@@ -19,7 +19,9 @@ const dateOf = (instant) => formatLong(todayISO(new Date(instant)));
 
 const REFUND_TEXT = {
   NOTHING_CHARGED: () => 'Estabas en la prueba gratis: no se te cobró nada y no se te va a cobrar.',
-  REFUNDED: (ars) => `Te devolvimos ${formatArs(ars)} al mismo medio de pago. Según tu banco o tarjeta, puede tardar unos días en verse.`,
+  REFUNDED: (ars) => (Number(ars) > 0
+    ? `Te devolvimos ${formatArs(ars)} al mismo medio de pago. Según tu banco o tarjeta, puede tardar unos días en verse.`
+    : 'Google Play te devuelve todo lo cobrado al mismo medio de pago. Según tu banco o tarjeta, puede tardar unos días en verse.'),
   PENDING: () => 'Ya no se te va a cobrar. La devolución la terminamos a mano dentro de las 24 horas; si tenés dudas, escribinos con tu código.',
 };
 
@@ -127,7 +129,7 @@ export default function Withdrawal({ onClose }) {
       <details className="recovery">
         <summary>¿Compraste desde otro teléfono o ya no lo tenés?</summary>
         <div className="recovery__body">
-          <p className="small">Escribinos con el mail de tu cuenta de Mercado Pago. Te respondemos con el código de trámite dentro de las 24 horas. No hace falta crear una cuenta.</p>
+          <p className="small">Escribinos con el mail de tu cuenta de Mercado Pago o de Google Play. Te respondemos con el código de trámite dentro de las 24 horas. No hace falta crear una cuenta.</p>
           <a className="btn btn--outline btn--block" href={withdrawalMailto()}>Pedirlo por mail</a>
         </div>
       </details>

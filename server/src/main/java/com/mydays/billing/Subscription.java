@@ -29,7 +29,7 @@ public class Subscription {
     @Column(name = "billing_period", nullable = false)
     private BillingPeriod period;
 
-    @Column(name = "amount_ars", nullable = false)
+    @Column(name = "amount_ars")
     private BigDecimal amountArs;
 
     @Column(name = "mp_preapproval_id")
@@ -59,7 +59,38 @@ public class Subscription {
     @Column(name = "withdrawn_at")
     private Instant withdrawnAt;
 
+    /** mercadopago o play. */
+    @Column(nullable = false)
+    private String provider = MERCADO_PAGO;
+
+    /** Comprobante de compra de Google Play (solo si provider = play). */
+    @Column(name = "play_purchase_token")
+    private String playPurchaseToken;
+
+    @Column(name = "play_product_id")
+    private String playProductId;
+
+    static final String MERCADO_PAGO = "mercadopago";
+    static final String PLAY = "play";
+
     protected Subscription() { }
+
+    /** Una compra hecha dentro de la app de Google Play. */
+    static Subscription fromPlay(UUID deviceId, BillingPeriod period, String productId, String purchaseToken, Instant now) {
+        Subscription s = new Subscription(UUID.randomUUID(), deviceId, period, null, now);
+        s.provider = PLAY;
+        s.playProductId = productId;
+        s.playPurchaseToken = purchaseToken;
+        return s;
+    }
+
+    /** Copia el estado que devolvió Google Play. */
+    void apply(GooglePlay.PlaySubscription p, Instant now) {
+        this.status = p.asStatus();
+        if (authorizedAt == null && MercadoPago.AUTHORIZED.equals(status)) this.authorizedAt = now;
+        if (p.expiryTime() != null) this.nextPaymentAt = p.expiryTime();
+        this.updatedAt = now;
+    }
 
     public Subscription(UUID id, UUID deviceId, BillingPeriod period, BigDecimal amountArs, Instant now) {
         this.id = id;
@@ -131,4 +162,8 @@ public class Subscription {
     public Instant getNextPaymentAt() { return nextPaymentAt; }
     public Instant getUpdatedAt() { return updatedAt; }
     public Instant getWithdrawnAt() { return withdrawnAt; }
+    public boolean isPlay() { return PLAY.equals(provider); }
+    public String getProvider() { return provider; }
+    public String getPlayPurchaseToken() { return playPurchaseToken; }
+    public String getPlayProductId() { return playProductId; }
 }

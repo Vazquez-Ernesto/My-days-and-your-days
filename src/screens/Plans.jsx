@@ -4,11 +4,12 @@ import { PLANS, COMPARE } from '../state/plans.js';
 import { api, errorText, ApiError } from '../lib/api.js';
 import { API_URL } from '../lib/config.js';
 import { formatLong, todayISO } from '../lib/dates.js';
-import { formatArs, formatUsd, yearlySaving, billingSummary, safeCheckoutUrl, billingOf, rateText } from '../lib/billing.js';
+import { formatArs, formatUsd, yearlySaving, billingSummary, safeCheckoutUrl, billingOf, rateText, providerName } from '../lib/billing.js';
 import { SubscriptionTerms } from './Privacy.jsx';
 import { isPlayBuild } from '../lib/distribution.js';
 import { track } from '../lib/usage.js';
 import Mascot from '../components/Mascot.jsx';
+import PlayOffer from '../components/PlayOffer.jsx';
 import { RecoveryCode, RecoverForm } from '../components/Recovery.jsx';
 
 const LOCAL_PRICES = {
@@ -140,6 +141,7 @@ function Manage({ onClose, onWithdraw }) {
   const [error, setError] = useState(null);
   const summary = billingSummary(state.billing, dateOf);
   const fromServer = Boolean(state.billing);
+  const onPlay = state.billing?.provider === 'play';
   const keepRef = useRef(null);
   // al pedir confirmación, el foco va a la opción segura (guía `dialog`)
   useEffect(() => { if (confirming) keepRef.current?.focus(); }, [confirming]);
@@ -163,6 +165,12 @@ function Manage({ onClose, onWithdraw }) {
       <output className="manage__status">{summary ?? 'Tenés todas las funciones Premium.'}</output>
       {fromServer && state.billing.amountArs != null && state.billing.status === 'authorized' && (
         <p className="muted small">{formatArs(state.billing.amountArs)} por {state.billing.period === 'YEARLY' ? 'año' : 'mes'}, con Mercado Pago</p>
+      )}
+      {onPlay && (
+        <p className="muted small">
+          Con Google Play. También la podés ver en{' '}
+          <a href="https://play.google.com/store/account/subscriptions" target="_blank" rel="noopener noreferrer">Google Play → Pagos y suscripciones</a>.
+        </p>
       )}
       {error && <p className="notice notice--error" role="alert">{errorText(error)}</p>}
       {fromServer && state.billing.status === 'authorized' && (confirming ? (
@@ -195,6 +203,8 @@ export default function Plans({ onClose, returning = false, onRefresh, onWithdra
   const [prices, setPrices] = useState(LOCAL_PRICES);
   const [checking, setChecking] = useState(false);
   const isPremium = state.plan === 'premium';
+  const playBuild = isPlayBuild();
+  const canWithdrawHere = playBuild ? prices.play?.enabled : prices.enabled;
 
   // guía `dialog`: <dialog> nativo abierto con showModal() (foco, Esc y gesto atrás los maneja el navegador)
   useEffect(() => {
@@ -225,7 +235,7 @@ export default function Plans({ onClose, returning = false, onRefresh, onWithdra
   let lead = 'Conocé tu ciclo a fondo: estadísticas, patrones e informe para tu médica/o.';
   if (returning) { mood = 'wait'; title = 'Confirmando tu pago…'; lead = 'Estamos esperando la confirmación de Mercado Pago. Tarda unos segundos.'; }
   else if (isPremium) { mood = 'party'; title = 'Ya sos Premium 🎉'; lead = 'Gracias por apoyar My Days.'; }
-  else if (state.billing?.status === 'pending') { mood = 'wait'; lead = 'Todavía no nos llegó la confirmación de Mercado Pago. Si ya pagaste, se activa sola en unos minutos.'; }
+  else if (state.billing?.status === 'pending') { mood = 'wait'; lead = `Todavía no nos llegó la confirmación de ${providerName(state.billing)}. Si ya pagaste, se activa sola en unos minutos.`; }
 
   return (
     <dialog ref={dialog} className="plans" aria-labelledby="plans-title">
@@ -244,12 +254,12 @@ export default function Plans({ onClose, returning = false, onRefresh, onWithdra
                 {checking ? 'Revisando…' : 'Ya pagué, revisar de nuevo'}
               </button>
             )}
-            {isPlayBuild()
-              // Google Play: las suscripciones se cobran con su sistema; mientras no esté integrado, no se ofrece Mercado Pago
-              ? <p className="notice">En la versión de Google Play todavía no se puede contratar Premium. Muy pronto vas a poder hacerlo desde acá.</p>
+            {playBuild
+              // Google Play exige cobrar las suscripciones con su sistema: ahí no se ofrece Mercado Pago
+              ? <PlayOffer play={prices.play} />
               : <Offer prices={prices} onDemo={() => { update({ plan: 'premium' }); dialog.current?.close(); }} />}
             {prices.enabled && <RecoverForm />}
-            {prices.enabled && <button type="button" className="btn btn--link withdraw-link" onClick={onWithdraw}>Botón de arrepentimiento</button>}
+            {canWithdrawHere && <button type="button" className="btn btn--link withdraw-link" onClick={onWithdraw}>Botón de arrepentimiento</button>}
           </>)}
 
       {!returning && <CompareTable />}
