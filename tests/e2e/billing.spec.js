@@ -7,8 +7,8 @@ const PRICES = { enabled: true, trialDays: 7, monthly: { usd: 2.99, ars: 4485 },
 const MP_CHECKOUT = 'https://www.mercadopago.com.ar/subscriptions/checkout?preapproval_id=pre_1';
 const json = (body, status = 200) => ({ status, contentType: 'application/json', body: JSON.stringify(body) });
 
-async function mockBilling(page, { me = { plan: 'free' }, checkout, cancel } = {}) {
-  const calls = { checkout: [], cancel: 0 };
+async function mockBilling(page, { me = { plan: 'free' }, checkout, cancel, recover } = {}) {
+  const calls = { checkout: [], cancel: 0, recover: [], recoveryCode: 0 };
   let current = me;
   await page.route(`${API}/prices`, (r) => r.fulfill(json(PRICES)));
   await page.route(`${API}/me`, (r) => r.fulfill(json(current)));
@@ -24,6 +24,16 @@ async function mockBilling(page, { me = { plan: 'free' }, checkout, cancel } = {
     calls.cancel++;
     current = cancel;
     return r.fulfill(json(cancel));
+  });
+  await page.route(`${API}/recovery-code`, (r) => {
+    calls.recoveryCode++;
+    return r.fulfill(json({ code: calls.recoveryCode === 1 ? 'K7QM-2XWD-PH4T-9RNC-B6YE' : 'ZZZZ-2XWD-PH4T-9RNC-B6YE' }));
+  });
+  await page.route(`${API}/recover`, (r) => {
+    calls.recover.push(r.request().postDataJSON().code);
+    const res = recover ? recover(calls.recover.at(-1)) : json({ code: 'RECOVERY_CODE_INVALID' }, 404);
+    if (res.status === 200) current = JSON.parse(res.body);
+    return r.fulfill(res);
   });
   return { calls, setMe: (m) => { current = m; } };
 }
@@ -58,7 +68,7 @@ test('suscribirse con Mercado Pago: elige plan, va a pagar y vuelve con Premium'
   await expect(page).not.toHaveURL(/premium|preapproval_id/); // limpiamos la URL de vuelta
 
   await page.getByRole('button', { name: 'Cerrar' }).click();
-  await expect(page.getByText('Anuncio', { exact: true })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Probar Premium' })).toHaveCount(0);
   const state = await app.savedState();
   expect(state.plan).toBe('premium');
   expect(state.cloud.token).toBeTruthy(); // registró el teléfono para asociar la suscripción
@@ -109,7 +119,7 @@ test('con pagos habilitados, el servidor manda: un Premium de demo vuelve a Grat
   await mockBilling(page);
   const app = new App(page);
   await app.goto();
-  await expect(page.getByText('Anuncio', { exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Probar Premium' })).toBeVisible();
   expect((await app.savedState()).plan).toBe('free');
 });
 
@@ -137,5 +147,56 @@ test('en la app de Google Play no se ofrece Mercado Pago (Google exige su sistem
   await expect(dialog.getByLabel('Tu email de Mercado Pago')).toHaveCount(0);
   await expect(dialog.getByText(/Mercado Pago/)).toHaveCount(0); // tampoco se la menciona
   await expect(dialog.getByRole('table')).toBeVisible(); // la comparación Gratis vs Premium sigue
+  await expect(dialog.getByText('¿Ya tenés Premium en otro teléfono?')).toBeVisible(); // lo ya pagado se puede recuperar
   expect(calls.checkout).toHaveLength(0);
 });
+
+const AUTHORIZED = { plan: 'premium', status: 'authorized', period: 'MONTHLY', nextPaymentAt: '2026-12-22T12:00:00Z', amountArs: 4485 };
+
+test('si cambia de teléfono: crea un código de recuperación y lo copia', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await seed(page, { plan: 'premium', billing: AUTHORIZED, cloud: { token: 'tok', deviceId: 'dev' } });
+  const billing = await mockBilling(page, { me: AUTHORIZED });
+  const app = new App(page);
+  await app.goto();
+  await app.openSettings();
+  await page.getByRole('button', { name: 'Administrar' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Ya sos Premium 🎉' });
+
+  await dialog.getByText('Si cambiás de teléfono').click();
+  await dialog.getByRole('button', { name: 'Crear código de recuperación' }).click();
+  await expect(dialog.getByLabel('Tu código')).toHaveValue('K7QM-2XWD-PH4T-9RNC-B6YE');
+  await expect(dialog.getByText('Sirve una sola vez. Si creás otro, este deja de servir.')).toBeVisible();
+
+  await dialog.getByRole('button', { name: 'Copiar código' }).click();
+  await expect(dialog.getByRole('status').filter({ hasText: 'Copiado ✓' })).toBeVisible();
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('K7QM-2XWD-PH4T-9RNC-B6YE');
+  expect(billing.calls.recoveryCode).toBe(1);
+});
+
+test('en el teléfono nuevo: escribe el código y recupera Premium (un código mal escrito da un error claro)', async ({ page }) => {
+  await seed(page);
+  const billing = await mockBilling(page, {
+    recover: (code) => (code.toUpperCase().replaceAll(/[\s-]/g, '') === 'K7QM2XWDPH4T9RNCB6YE'
+      ? json(AUTHORIZED) : json({ code: 'RECOVERY_CODE_INVALID' }, 404)),
+  });
+  const app = new App(page);
+  await app.goto();
+  await page.getByText('Probá Premium').click();
+  const dialog = page.getByRole('dialog', { name: 'My Days Premium' });
+
+  await dialog.getByText('¿Ya tenés Premium en otro teléfono?').click();
+  const field = dialog.getByLabel('Código de recuperación');
+  await field.fill('AAAA-BBBB-CCCC-DDDD-EEEE');
+  await dialog.getByRole('button', { name: 'Recuperar Premium' }).click();
+  await expect(dialog.getByRole('alert')).toHaveText(/Ese código no corresponde a una suscripción activa/);
+  await expect(dialog.getByRole('alert')).toBeFocused();
+
+  await field.fill('k7qm 2xwd ph4t 9rnc b6ye'); // como lo dicte o lo copie, con espacios y en minúsculas
+  await dialog.getByRole('button', { name: 'Recuperar Premium' }).click();
+  await expect(page.getByRole('dialog', { name: 'Ya sos Premium 🎉' })).toBeVisible();
+  expect((await app.savedState()).plan).toBe('premium');
+  expect(billing.calls.recover).toHaveLength(2);
+  expect((await app.savedState()).cloud.token).toBeTruthy(); // el teléfono nuevo se registró para poder recuperarla
+});
+

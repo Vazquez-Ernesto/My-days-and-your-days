@@ -1,10 +1,12 @@
 package com.mydays.billing;
 
 import com.mydays.common.ApiException;
+import com.mydays.device.Tokens;
 import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.slf4j.Logger;
@@ -55,12 +57,12 @@ public class BillingService {
             throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE, "BILLING_DISABLED", "Los pagos todavía no están habilitados");
         }
         Instant now = clock.instant();
-        Optional<Subscription> previous = subs.findFirstByDeviceIdOrderByCreatedAtDesc(deviceId);
-        if (previous.filter(s -> MercadoPago.AUTHORIZED.equals(s.getStatus())).isPresent()) {
+        List<Subscription> previous = subs.findByDeviceIdOrderByCreatedAtDesc(deviceId);
+        if (previous.stream().anyMatch(s -> MercadoPago.AUTHORIZED.equals(s.getStatus()))) {
             throw ApiException.conflict("ALREADY_PREMIUM", "Ya tenés una suscripción activa");
         }
         // La prueba gratis es una sola vez: si ya hubo una suscripción que llegó a activarse, no se repite.
-        boolean usedTrial = previous.filter(s -> !MercadoPago.PENDING.equals(s.getStatus())).isPresent();
+        boolean usedTrial = previous.stream().anyMatch(s -> !MercadoPago.PENDING.equals(s.getStatus()));
 
         Subscription sub = subs.save(new Subscription(UUID.randomUUID(), deviceId, period, props.ars(period), now));
         MercadoPago.Preapproval created = mp.create(new MercadoPago.NewPreapproval(
@@ -77,7 +79,7 @@ public class BillingService {
     @Transactional
     public Status status(UUID deviceId) {
         Instant now = clock.instant();
-        return subs.findFirstByDeviceIdOrderByCreatedAtDesc(deviceId)
+        return current(deviceId, now)
                 .map(sub -> {
                     boolean stale = MercadoPago.PENDING.equals(sub.getStatus())
                             || (!MercadoPago.CANCELLED.equals(sub.getStatus()) && sub.getUpdatedAt().plus(REFRESH_EVERY).isBefore(now));
@@ -91,7 +93,7 @@ public class BillingService {
     @Transactional
     public Status cancel(UUID deviceId) {
         Instant now = clock.instant();
-        Subscription sub = subs.findFirstByDeviceIdOrderByCreatedAtDesc(deviceId)
+        Subscription sub = current(deviceId, now)
                 .filter(s -> MercadoPago.AUTHORIZED.equals(s.getStatus()) || MercadoPago.PAUSED.equals(s.getStatus()))
                 .orElseThrow(() -> ApiException.notFound("NO_SUBSCRIPTION", "No hay una suscripción activa para cancelar"));
         sub.apply(mp.cancel(sub.getMpPreapprovalId()), now);
@@ -104,11 +106,66 @@ public class BillingService {
      */
     @Transactional
     public void cancelBeforeDeletion(UUID deviceId) {
-        subs.findFirstByDeviceIdOrderByCreatedAtDesc(deviceId)
-                .filter(s -> MercadoPago.AUTHORIZED.equals(s.getStatus()) || MercadoPago.PAUSED.equals(s.getStatus())
-                        || MercadoPago.PENDING.equals(s.getStatus()))
+        subs.findByDeviceIdOrderByCreatedAtDesc(deviceId).stream()
+                .filter(Subscription::isOpen)
                 .filter(s -> s.getMpPreapprovalId() != null && props.enabled())
-                .ifPresent(s -> s.apply(mp.cancel(s.getMpPreapprovalId()), clock.instant()));
+                .forEach(s -> s.apply(mp.cancel(s.getMpPreapprovalId()), clock.instant()));
+    }
+
+    /**
+     * Código para recuperar Premium en otro teléfono (sin cuenta). Se muestra una sola vez: guardamos su hash.
+     * Pedir uno nuevo invalida el anterior.
+     */
+    @Transactional
+    public String recoveryCode(UUID deviceId) {
+        Instant now = clock.instant();
+        Subscription sub = current(deviceId, now)
+                .filter(s -> s.grantsPremium(now) || MercadoPago.PAUSED.equals(s.getStatus()))
+                .orElseThrow(() -> ApiException.notFound("NO_SUBSCRIPTION", "No hay una suscripción activa"));
+        String code = RecoveryCodes.generate();
+        sub.setRecoveryHash(hashOf(RecoveryCodes.normalize(code).orElseThrow()));
+        return code;
+    }
+
+    /**
+     * Pasa la suscripción del código a este teléfono. El teléfono anterior vuelve al plan gratis
+     * y el código deja de servir. Antes le preguntamos a Mercado Pago si sigue activa.
+     */
+    @Transactional
+    public Status recover(UUID deviceId, String code) {
+        Instant now = clock.instant();
+        Subscription sub = RecoveryCodes.normalize(code)
+                .flatMap(c -> subs.findByRecoveryHash(hashOf(c)))
+                .orElseThrow(BillingService::invalidCode);
+        if (!sub.getDeviceId().equals(deviceId)) {
+            boolean alreadyPremium = subs.findByDeviceIdOrderByCreatedAtDesc(deviceId).stream().anyMatch(s -> s.grantsPremium(now));
+            if (alreadyPremium) throw ApiException.conflict("ALREADY_PREMIUM", "Este teléfono ya tiene Premium");
+        }
+        refreshQuietly(sub, now);
+        if (!sub.grantsPremium(now) && !MercadoPago.PAUSED.equals(sub.getStatus())) throw invalidCode();
+        sub.moveTo(deviceId, now);
+        return view(sub, now);
+    }
+
+    private static ApiException invalidCode() {
+        return ApiException.notFound("RECOVERY_CODE_INVALID", "Ese código no corresponde a una suscripción activa");
+    }
+
+    /** El código en minúsculas o con otro formato es el mismo: el hash es siempre del código normalizado. */
+    private static String hashOf(String normalizedCode) {
+        return Tokens.sha256("recovery:" + normalizedCode);
+    }
+
+    /**
+     * La suscripción que manda en este teléfono: la que da Premium (o puede volver a darlo) antes que una
+     * más nueva que quedó a medio pagar; si no hay ninguna así, la más reciente.
+     */
+    private Optional<Subscription> current(UUID deviceId, Instant now) {
+        List<Subscription> all = subs.findByDeviceIdOrderByCreatedAtDesc(deviceId);
+        return all.stream()
+                .filter(s -> s.grantsPremium(now) || MercadoPago.PAUSED.equals(s.getStatus()))
+                .findFirst()
+                .or(() -> all.stream().findFirst());
     }
 
     /**

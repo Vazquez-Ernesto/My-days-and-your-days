@@ -24,7 +24,6 @@ export const PLANS = {
     yearly: { price: 19.99, label: 'USD 19,99 / año', badge: 'Ahorrás 44%' },
     trialDays: 7,
     features: [
-      'Sin anuncios',
       'Predicciones a 12 meses',
       'Patrones de síntomas por ciclo',
       'Estadísticas: ciclos, períodos, síntomas por fase y ánimo',
@@ -41,7 +40,6 @@ export const COMPARE = [
   ['Registro diario y recordatorios', true, true],
   ['Modo pareja y cuestionario', true, true],
   ['Predicciones hacia adelante', '3 meses', '12 meses'],
-  ['Sin anuncios', false, true],
   ['Patrones de síntomas por ciclo', false, true],
   ['Estadísticas con gráficos', false, true],
   ['Vista anual del calendario', false, true],
@@ -50,7 +48,7 @@ export const COMPARE = [
 ];
 
 export const FEATURES = {
-  noAds: 'premium',
+  hidePromo: 'premium', // la invitación a Premium de Hoy (la app no tiene anuncios)
   longPredictions: 'premium',
   advancedStats: 'premium',
   symptomPatterns: 'premium',

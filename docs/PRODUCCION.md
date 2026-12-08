@@ -103,6 +103,12 @@ de prueba gratis no se cobra nada.
 4. En la app: **Ajustes → Borrar todo**. En Mercado Pago la suscripción queda **cancelada**
    (el servidor la cancela antes de borrar; si Mercado Pago falla, no borra nada).
 
+### Cambio de teléfono (sin cuenta)
+La suscripción queda atada al teléfono que pagó. Para pasarla a otro: **Premium → Si cambiás de teléfono →
+Crear código**, y en el teléfono nuevo **Premium → ¿Ya tenés Premium en otro teléfono?**. El servidor guarda
+solo el hash del código, que sirve una vez. Si perdió el código pero tiene el teléfono viejo, crea otro.
+Si perdió el teléfono y el código, puede cancelar desde su cuenta de Mercado Pago y suscribirse de nuevo.
+
 ### En Google Play
 La versión de Play **no ofrece Mercado Pago** (Google exige su sistema de cobro). Ver [`GOOGLE-PLAY.md`](GOOGLE-PLAY.md).
 

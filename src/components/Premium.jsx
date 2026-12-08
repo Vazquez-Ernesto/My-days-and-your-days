@@ -16,17 +16,20 @@ export function PremiumGate({ feature, title, onUpgrade, children }) {
   );
 }
 
-/** Banner "publicitario" del plan gratis. En producción iría AdMob/AdSense; acá promociona Premium. */
-export function AdBanner({ onUpgrade }) {
+/**
+ * Invitación a Premium en el plan gratis. NO es publicidad de terceros: la app no tiene anuncios
+ * (así lo declaramos en Google Play), por eso no se rotula "Anuncio" ni Premium promete "sin anuncios".
+ */
+export function PremiumPromo({ onUpgrade }) {
   const { can } = useStore();
-  if (can('noAds')) return null;
+  if (can('hidePromo')) return null;
   return (
     <button className="promo" onClick={onUpgrade} aria-label="Probar Premium">
-      <span className="promo__badge">Anuncio</span>
+      <span className="promo__badge">Premium</span>
       <span className="promo__icon" aria-hidden="true">✨</span>
       <span className="promo__text">
         <strong>Probá Premium 7 días gratis</strong>
-        <small>Sin anuncios, patrones de síntomas y vista anual</small>
+        <small>Estadísticas, patrones de síntomas y vista anual</small>
       </span>
       <span className="promo__go" aria-hidden="true">→</span>
     </button>

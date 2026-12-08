@@ -8,6 +8,7 @@ import { formatArs, formatUsd, yearlySaving, billingSummary, safeCheckoutUrl } f
 import { SubscriptionTerms } from './Privacy.jsx';
 import { isPlayBuild } from '../lib/distribution.js';
 import Mascot from '../components/Mascot.jsx';
+import { RecoveryCode, RecoverForm } from '../components/Recovery.jsx';
 
 const LOCAL_PRICES = {
   enabled: false,
@@ -176,6 +177,7 @@ function Manage({ onClose }) {
       ) : (
         <button type="button" className="btn btn--outline btn--block" onClick={() => setConfirming(true)}>Cancelar suscripción</button>
       ))}
+      {fromServer && state.cloud.token && <RecoveryCode />}
       {!fromServer && (
         <button type="button" className="btn btn--outline btn--block" onClick={() => { update({ plan: 'free' }); onClose(); }}>
           Volver a Gratis (demo)
@@ -214,7 +216,7 @@ export default function Plans({ onClose, returning = false, onRefresh }) {
 
   let mood = 'sparkle';
   let title = 'My Days Premium';
-  let lead = 'Conocé tu ciclo a fondo, sin anuncios.';
+  let lead = 'Conocé tu ciclo a fondo: estadísticas, patrones e informe para tu médica/o.';
   if (returning) { mood = 'wait'; title = 'Confirmando tu pago…'; lead = 'Estamos esperando la confirmación de Mercado Pago. Tarda unos segundos.'; }
   else if (isPremium) { mood = 'party'; title = 'Ya sos Premium 🎉'; lead = 'Gracias por apoyar My Days.'; }
   else if (state.billing?.status === 'pending') { mood = 'wait'; lead = 'Todavía no nos llegó la confirmación de Mercado Pago. Si ya pagaste, se activa sola en unos minutos.'; }
@@ -240,6 +242,7 @@ export default function Plans({ onClose, returning = false, onRefresh }) {
               // Google Play: las suscripciones se cobran con su sistema; mientras no esté integrado, no se ofrece Mercado Pago
               ? <p className="notice">En la versión de Google Play todavía no se puede contratar Premium. Muy pronto vas a poder hacerlo desde acá.</p>
               : <Offer prices={prices} onDemo={() => { update({ plan: 'premium' }); dialog.current?.close(); }} />}
+            {prices.enabled && <RecoverForm />}
           </>)}
 
       {!returning && <CompareTable />}
