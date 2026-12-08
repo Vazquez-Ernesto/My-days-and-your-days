@@ -48,7 +48,10 @@ class BillingFlowIT {
     @DynamicPropertySource
     static void billing(DynamicPropertyRegistry registry) {
         registry.add("app.billing.access-token", () -> UUID.randomUUID().toString());
+        registry.add("app.metrics.admin-token", () -> ADMIN);
     }
+
+    static final String ADMIN = UUID.randomUUID().toString(); // un valor al azar, no una credencial real
 
     @Autowired MockMvc mvc;
     @Autowired MutableClock clock;
@@ -278,5 +281,99 @@ class BillingFlowIT {
         recuperar(ella, "").andExpect(status().isBadRequest());
         mvc.perform(post("/api/billing/recover").contentType(MediaType.APPLICATION_JSON).content("{\"code\":\"x\"}"))
                 .andExpect(status().isUnauthorized());
+    }
+
+    private org.springframework.test.web.servlet.ResultActions arrepentirse(String token) throws Exception {
+        return mvc.perform(as(token, post("/api/billing/withdraw")));
+    }
+
+    @Test
+    void arrepentirse_en_la_prueba_gratis_termina_premium_ya_y_da_un_codigo_de_tramite() throws Exception {
+        premium(ella);
+        mvc.perform(as(ella, get("/api/billing/me")))
+                .andExpect(jsonPath("$.withdrawUntil").value("2026-12-02T12:00:00Z")) // 10 días corridos
+                .andExpect(jsonPath("$.withdrawn").value(false));
+
+        String body = arrepentirse(ella)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.code").value(matchesPattern("ARR-[A-HJKMNP-TV-Z2-9]{4}-[A-HJKMNP-TV-Z2-9]{4}")))
+                .andExpect(jsonPath("$.refund").value("NOTHING_CHARGED"))
+                .andExpect(jsonPath("$.subscription.plan").value("free"))
+                .andExpect(jsonPath("$.subscription.status").value("cancelled"))
+                .andExpect(jsonPath("$.subscription.withdrawn").value(true))
+                .andReturn().getResponse().getContentAsString();
+
+        // aunque Mercado Pago diga que el período sigue, Premium terminó
+        mvc.perform(as(ella, get("/api/billing/me")))
+                .andExpect(jsonPath("$.plan").value("free"))
+                .andExpect(jsonPath("$.withdrawUntil").doesNotExist());
+        // pedirlo de nuevo devuelve el mismo trámite
+        arrepentirse(ella).andExpect(jsonPath("$.code").value(JsonPath.<String>read(body, "$.code")));
+        // y si vuelve a suscribirse, ya no tiene prueba gratis
+        checkout("MONTHLY");
+        assertThat(mp.created.get(1).trialDays()).isZero();
+    }
+
+    @Test
+    void arrepentirse_despues_del_primer_cobro_devuelve_todo() throws Exception {
+        String id = premium(ella);
+        clock.advance(Duration.ofDays(8)); // terminó la prueba y Mercado Pago cobró
+        String pago = mp.charge(id, new BigDecimal("4485"));
+
+        arrepentirse(ella)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.refund").value("REFUNDED"))
+                .andExpect(jsonPath("$.refundedArs").value(4485));
+        assertThat(mp.refunded).containsExactly(pago);
+    }
+
+    @Test
+    void tambien_se_puede_arrepentir_despues_de_cancelar_pero_no_pasados_10_dias() throws Exception {
+        premium(ella);
+        mvc.perform(as(ella, post("/api/billing/cancel"))).andExpect(jsonPath("$.plan").value("premium"));
+        arrepentirse(ella).andExpect(status().isOk()).andExpect(jsonPath("$.subscription.plan").value("free"));
+
+        String otra = nuevoTelefono();
+        premium(otra);
+        clock.advance(Duration.ofDays(10));
+        mvc.perform(as(otra, get("/api/billing/me"))).andExpect(jsonPath("$.withdrawUntil").doesNotExist());
+        arrepentirse(otra).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("WITHDRAWAL_EXPIRED"));
+    }
+
+    @Test
+    void si_mercado_pago_no_deja_devolver_queda_pendiente_para_hacerlo_a_mano() throws Exception {
+        String id = premium(ella);
+        mp.charge(id, new BigDecimal("4485"));
+        mp.refundsDown = true;
+
+        String code = JsonPath.read(arrepentirse(ella)
+                .andExpect(jsonPath("$.refund").value("PENDING"))
+                .andExpect(jsonPath("$.subscription.plan").value("free")) // igual se cancela y no se cobra más
+                .andReturn().getResponse().getContentAsString(), "$.code");
+
+        mvc.perform(get("/api/admin/withdrawals")).andExpect(status().isUnauthorized());
+        mvc.perform(as(ADMIN, get("/api/admin/withdrawals")))
+                .andExpect(jsonPath("$[0].code").value(code))
+                .andExpect(jsonPath("$[0].mpPreapprovalId").value(id));
+        mvc.perform(as(ADMIN, post("/api/admin/withdrawals/" + code + "/refunded")))
+                .andExpect(jsonPath("$.refund").value("REFUNDED"));
+        mvc.perform(as(ADMIN, get("/api/admin/withdrawals"))).andExpect(jsonPath("$.length()").value(0));
+    }
+
+    @Test
+    void si_mercado_pago_no_responde_no_cambia_nada() throws Exception {
+        premium(ella);
+        mp.down = true;
+        arrepentirse(ella).andExpect(status().isBadGateway());
+        mp.down = false;
+        mvc.perform(as(ella, get("/api/billing/me"))).andExpect(jsonPath("$.plan").value("premium"));
+    }
+
+    @Test
+    void sin_compra_no_hay_de_que_arrepentirse() throws Exception {
+        arrepentirse(ella).andExpect(status().isNotFound()).andExpect(jsonPath("$.code").value("NO_SUBSCRIPTION"));
+        checkout("MONTHLY"); // empezó a pagar y no terminó: no hay compra
+        arrepentirse(ella).andExpect(status().isNotFound());
+        mvc.perform(post("/api/billing/withdraw")).andExpect(status().isUnauthorized());
     }
 }

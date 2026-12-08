@@ -2,6 +2,7 @@ import { lazy, Suspense, useState } from 'react';
 import { useStore } from '../state/store.jsx';
 import { Stepper } from '../components/Stepper.jsx';
 import { billingSummary } from '../lib/billing.js';
+import { API_URL } from '../lib/config.js';
 import { formatLong, todayISO } from '../lib/dates.js';
 import { PremiumGate, PremiumBadge } from '../components/Premium.jsx';
 import Header from '../components/Header.jsx';
@@ -37,7 +38,7 @@ function InstallCard() {
 }
 
 
-export default function Settings({ onUpgrade, onBack, onInvite, onPreview }) {
+export default function Settings({ onUpgrade, onBack, onInvite, onPreview, onWithdraw }) {
   const { state, updateSettings } = useStore();
   const { settings } = state;
   const [pinDraft, setPinDraft] = useState('');
@@ -123,6 +124,7 @@ export default function Settings({ onUpgrade, onBack, onInvite, onPreview }) {
         <div className="row row--wrap">
           <button type="button" className="btn btn--soft btn--small" onClick={() => setShowBackup(true)}>Copia de seguridad</button>
           <button type="button" className="btn btn--soft btn--small" onClick={() => setShowPrivacy(true)}>Privacidad y términos</button>
+          {API_URL && <button type="button" className="btn btn--soft btn--small" onClick={onWithdraw}>Botón de arrepentimiento</button>}
         </div>
         <DeleteAll serverNote="También se borra del servidor lo que compartiste con tu pareja (se desvinculan), tus avisos y, si tenías Premium, se cancela la suscripción." />
       </div>

@@ -57,6 +57,12 @@ public class BillingController {
         return billing.recover(device.getId(), body.code());
     }
 
+    /** Botón de arrepentimiento: devuelve { code, refund, refundedArs, subscription }. */
+    @PostMapping("/withdraw")
+    public BillingService.WithdrawalResult withdraw(@CurrentDevice Device device) {
+        return billing.withdraw(device.getId());
+    }
+
     @PostMapping("/cancel")
     public BillingService.Status cancel(@CurrentDevice Device device) {
         return billing.cancel(device.getId());

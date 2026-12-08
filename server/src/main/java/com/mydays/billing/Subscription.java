@@ -7,13 +7,18 @@ import jakarta.persistence.Enumerated;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import java.math.BigDecimal;
+import java.time.Duration;
 import java.time.Instant;
+import java.util.Optional;
 import java.util.UUID;
 
 /** Una suscripción a Premium de un teléfono. El estado real lo tiene Mercado Pago; acá guardamos una copia. */
 @Entity
 @Table(name = "subscriptions")
 public class Subscription {
+    /** Ley 24.240, art. 34: 10 días corridos para revocar la aceptación. */
+    static final Duration WITHDRAWAL_DAYS = Duration.ofDays(10);
+
     @Id
     private UUID id;
 
@@ -46,6 +51,14 @@ public class Subscription {
     @Column(name = "recovery_hash")
     private String recoveryHash;
 
+    /** Cuándo se activó (desde ahí corren los 10 días para arrepentirse). */
+    @Column(name = "authorized_at")
+    private Instant authorizedAt;
+
+    /** Cuándo se arrepintió: Premium termina en ese momento. */
+    @Column(name = "withdrawn_at")
+    private Instant withdrawnAt;
+
     protected Subscription() { }
 
     public Subscription(UUID id, UUID deviceId, BillingPeriod period, BigDecimal amountArs, Instant now) {
@@ -62,6 +75,7 @@ public class Subscription {
     void apply(MercadoPago.Preapproval p, Instant now) {
         this.mpPreapprovalId = p.id();
         this.status = p.status();
+        if (authorizedAt == null && MercadoPago.AUTHORIZED.equals(p.status())) this.authorizedAt = now;
         if (p.nextPaymentAt() != null) this.nextPaymentAt = p.nextPaymentAt();
         this.updatedAt = now;
     }
@@ -77,6 +91,23 @@ public class Subscription {
         this.updatedAt = now;
     }
 
+    /**
+     * Hasta cuándo se puede arrepentir: 10 días corridos desde que se activó. Vacío si nunca se activó
+     * o si ya se arrepintió. Para suscripciones viejas sin authorizedAt, cuenta desde que se creó.
+     */
+    Optional<Instant> withdrawableUntil() {
+        if (withdrawnAt != null || MercadoPago.PENDING.equals(status)) return Optional.empty();
+        Instant from = authorizedAt != null ? authorizedAt : createdAt;
+        return Optional.of(from.plus(WITHDRAWAL_DAYS));
+    }
+
+    /** Se arrepintió: se termina Premium ya mismo y el código de recuperación deja de servir. */
+    void withdraw(Instant now) {
+        this.withdrawnAt = now;
+        this.recoveryHash = null;
+        this.updatedAt = now;
+    }
+
     /** ¿Sigue cobrando o puede volver a cobrar? (activa, pausada o esperando el pago) */
     boolean isOpen() {
         return MercadoPago.AUTHORIZED.equals(status) || MercadoPago.PAUSED.equals(status) || MercadoPago.PENDING.equals(status);
@@ -86,6 +117,7 @@ public class Subscription {
      * ¿Tiene Premium? Sí mientras la suscripción esté activa, y si la canceló, hasta el final del período que ya pagó.
      */
     public boolean grantsPremium(Instant now) {
+        if (withdrawnAt != null) return false;
         if (MercadoPago.AUTHORIZED.equals(status)) return true;
         return MercadoPago.CANCELLED.equals(status) && nextPaymentAt != null && now.isBefore(nextPaymentAt);
     }
@@ -98,4 +130,5 @@ public class Subscription {
     public String getStatus() { return status; }
     public Instant getNextPaymentAt() { return nextPaymentAt; }
     public Instant getUpdatedAt() { return updatedAt; }
+    public Instant getWithdrawnAt() { return withdrawnAt; }
 }

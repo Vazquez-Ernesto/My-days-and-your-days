@@ -82,6 +82,9 @@ Los errores vuelven como `{ "status": 410, "code": "INVITE_EXPIRED", "detail": "
 | POST | `/api/billing/cancel` | ella | cancela los próximos cobros |
 | POST | `/api/billing/recovery-code` | ella | crea un código para pasar Premium a otro teléfono (se guarda solo su hash) |
 | POST | `/api/billing/recover` | ella | `{ "code": "…" }`: pasa la suscripción a este teléfono; el código sirve una vez |
+| POST | `/api/billing/withdraw` | ella | botón de arrepentimiento (10 días): cancela, devuelve lo cobrado, termina Premium → `{ code, refund, refundedArs, subscription }` |
+| GET | `/api/admin/withdrawals` | admin | devoluciones pendientes (para hacerlas a mano) |
+| POST | `/api/admin/withdrawals/{code}/refunded` | admin | marca hecha una devolución pendiente |
 | POST | `/api/billing/webhook` | Mercado Pago | aviso de cambios (se re-consulta a Mercado Pago) |
 | DELETE | `/api/devices/me` | los dos | Borrar todo: cancela la suscripción y borra todo del servidor |
 | GET | `/actuator/health` | hosting | ¿está vivo? |
@@ -90,7 +93,7 @@ Los errores vuelven como `{ "status": 410, "code": "INVITE_EXPIRED", "detail": "
 `UNAUTHORIZED` · `INVITE_NOT_FOUND` · `INVITE_EXPIRED` · `CANNOT_JOIN_OWN_INVITE` · `ALREADY_PAIRED` ·
 `NO_PAIR` · `PAIR_NOT_FOUND` · `NOT_A_MEMBER` · `OWNER_ONLY` · `NO_SNAPSHOT` · `PAIR_NOT_ACTIVE` ·
 `MESSAGE_TOO_LARGE` · `VALIDATION_ERROR` · `MALFORMED_JSON` · `PUSH_ENDPOINT_NOT_ALLOWED` · `PUSH_KEYS_INVALID` ·
-`NO_PUSH_SUBSCRIPTION` · `SCHEDULE_TOO_LARGE` · `PROFILE_TOO_LARGE`
+`NO_PUSH_SUBSCRIPTION` · `SCHEDULE_TOO_LARGE` · `PROFILE_TOO_LARGE` · `NO_SUBSCRIPTION` · `ALREADY_PREMIUM` · `RECOVERY_CODE_INVALID` · `WITHDRAWAL_EXPIRED` · `PAYMENT_PROVIDER_ERROR`
 
 ## Producción (Neon)
 

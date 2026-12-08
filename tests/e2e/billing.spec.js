@@ -7,8 +7,8 @@ const PRICES = { enabled: true, trialDays: 7, monthly: { usd: 2.99, ars: 4485 },
 const MP_CHECKOUT = 'https://www.mercadopago.com.ar/subscriptions/checkout?preapproval_id=pre_1';
 const json = (body, status = 200) => ({ status, contentType: 'application/json', body: JSON.stringify(body) });
 
-async function mockBilling(page, { me = { plan: 'free' }, checkout, cancel, recover } = {}) {
-  const calls = { checkout: [], cancel: 0, recover: [], recoveryCode: 0 };
+async function mockBilling(page, { me = { plan: 'free' }, checkout, cancel, recover, withdraw } = {}) {
+  const calls = { checkout: [], cancel: 0, recover: [], recoveryCode: 0, withdraw: 0 };
   let current = me;
   await page.route(`${API}/prices`, (r) => r.fulfill(json(PRICES)));
   await page.route(`${API}/me`, (r) => r.fulfill(json(current)));
@@ -33,6 +33,12 @@ async function mockBilling(page, { me = { plan: 'free' }, checkout, cancel, reco
     calls.recover.push(r.request().postDataJSON().code);
     const res = recover ? recover(calls.recover.at(-1)) : json({ code: 'RECOVERY_CODE_INVALID' }, 404);
     if (res.status === 200) current = JSON.parse(res.body);
+    return r.fulfill(res);
+  });
+  await page.route(`${API}/withdraw`, (r) => {
+    calls.withdraw++;
+    const res = withdraw ?? json({ code: 'NO_SUBSCRIPTION' }, 404);
+    if (res.status === 200) current = JSON.parse(res.body).subscription;
     return r.fulfill(res);
   });
   return { calls, setMe: (m) => { current = m; } };
@@ -200,3 +206,75 @@ test('en el teléfono nuevo: escribe el código y recupera Premium (un código m
   expect((await app.savedState()).cloud.token).toBeTruthy(); // el teléfono nuevo se registró para poder recuperarla
 });
 
+
+const WITHDRAWABLE = { ...AUTHORIZED, withdrawUntil: '2026-11-25T12:00:00Z', withdrawn: false };
+
+test('botón de arrepentimiento: desde Hoy, confirma, termina Premium y recibe el código de trámite', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await seed(page, { plan: 'premium', billing: WITHDRAWABLE, cloud: { token: 'tok', deviceId: 'dev' } });
+  const withdrawn = { plan: 'free', status: 'cancelled', period: 'MONTHLY', nextPaymentAt: '2026-12-22T12:00:00Z', amountArs: 4485, withdrawUntil: null, withdrawn: true };
+  const billing = await mockBilling(page, {
+    me: WITHDRAWABLE,
+    withdraw: json({ code: 'ARR-K7QM-2XWD', refund: 'REFUNDED', refundedArs: 4485, subscription: withdrawn }),
+  });
+  const app = new App(page);
+  await app.goto();
+
+  // está en la pantalla principal (Res. 424/2020)
+  await page.getByRole('button', { name: 'Botón de arrepentimiento' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Botón de arrepentimiento' });
+  await expect(dialog.getByText('Podés arrepentirte hasta el 25 de noviembre.')).toBeVisible();
+
+  // pide confirmación y el foco va a la opción segura
+  await dialog.getByRole('button', { name: 'Arrepentirme de la compra' }).click();
+  await expect(dialog.getByRole('button', { name: 'No, volver' })).toBeFocused();
+  expect(billing.calls.withdraw).toBe(0);
+  await dialog.getByRole('button', { name: 'Sí, arrepentirme' }).click();
+
+  await expect(dialog.getByText('Listo: te arrepentiste de la compra y terminó Premium.')).toBeVisible();
+  await expect(dialog.getByLabel('Tu código de trámite')).toHaveValue('ARR-K7QM-2XWD');
+  await expect(dialog.getByText(/Te devolvimos \$ 4\.485 al mismo medio de pago/)).toBeVisible();
+  await dialog.getByRole('button', { name: 'Copiar código' }).click();
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('ARR-K7QM-2XWD');
+
+  await dialog.getByRole('button', { name: 'Cerrar' }).click();
+  await expect(page.getByRole('button', { name: 'Probar Premium' })).toBeVisible();
+  const state = await app.savedState();
+  expect(state.plan).toBe('free');
+  expect(state.billing.withdrawn).toBe(true);
+
+  // en Ajustes queda claro y se puede volver a ver el código
+  await app.openSettings();
+  await expect(page.getByText('Te arrepentiste de la compra: no se cobra más')).toBeVisible();
+  await page.getByRole('button', { name: 'Botón de arrepentimiento' }).click();
+  await page.getByRole('button', { name: 'Ver mi código de trámite' }).click();
+  await expect(page.getByLabel('Tu código de trámite')).toHaveValue('ARR-K7QM-2XWD');
+});
+
+test('pasados los 10 días no ofrece arrepentirse, y sin el teléfono de la compra se pide por mail', async ({ page }) => {
+  await seed(page, { plan: 'premium', billing: AUTHORIZED, cloud: { token: 'tok', deviceId: 'dev' } });
+  const billing = await mockBilling(page, { me: AUTHORIZED });
+  const app = new App(page);
+  await app.goto();
+  await app.openSettings();
+  await page.getByRole('button', { name: 'Administrar' }).click();
+  await page.getByRole('dialog', { name: 'Ya sos Premium 🎉' }).getByRole('button', { name: 'Botón de arrepentimiento' }).click();
+
+  const dialog = page.getByRole('dialog', { name: 'Botón de arrepentimiento' });
+  await expect(dialog.getByText(/Ya pasaron los 10 días/)).toBeVisible();
+  await expect(dialog.getByRole('button', { name: 'Arrepentirme de la compra' })).toHaveCount(0);
+  await dialog.getByText('¿Compraste desde otro teléfono o ya no lo tenés?').click();
+  await expect(dialog.getByRole('link', { name: 'Pedirlo por mail' })).toHaveAttribute('href', /^mailto:.+\?subject=Bot%C3%B3n%20de%20arrepentimiento/);
+  expect(billing.calls.withdraw).toBe(0);
+});
+
+test('el link de la presentación abre el botón de arrepentimiento aunque la app no esté configurada', async ({ page }) => {
+  await mockBilling(page);
+  await page.goto('/presentacion/');
+  await page.getByRole('link', { name: 'Botón de arrepentimiento' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Botón de arrepentimiento' });
+  await expect(dialog.getByText('En este teléfono no hay una compra de Premium.')).toBeVisible();
+  await dialog.getByRole('button', { name: 'Cerrar' }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(page).not.toHaveURL(/accion=/); // recargar no lo vuelve a abrir
+});

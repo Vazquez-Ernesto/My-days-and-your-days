@@ -4,7 +4,7 @@ import { PLANS, COMPARE } from '../state/plans.js';
 import { api, errorText, ApiError } from '../lib/api.js';
 import { API_URL } from '../lib/config.js';
 import { formatLong, todayISO } from '../lib/dates.js';
-import { formatArs, formatUsd, yearlySaving, billingSummary, safeCheckoutUrl } from '../lib/billing.js';
+import { formatArs, formatUsd, yearlySaving, billingSummary, safeCheckoutUrl, billingOf } from '../lib/billing.js';
 import { SubscriptionTerms } from './Privacy.jsx';
 import { isPlayBuild } from '../lib/distribution.js';
 import Mascot from '../components/Mascot.jsx';
@@ -132,7 +132,7 @@ function Offer({ prices, onDemo }) {
 }
 
 /** Ya es Premium: estado de la suscripción y cancelar. */
-function Manage({ onClose }) {
+function Manage({ onClose, onWithdraw }) {
   const { state, update } = useStore();
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -148,7 +148,7 @@ function Manage({ onClose }) {
     setError(null);
     try {
       const me = await api.cancelBilling(state.cloud.token);
-      update({ plan: me.plan, billing: { status: me.status, period: me.period, nextPaymentAt: me.nextPaymentAt, amountArs: me.amountArs } });
+      update({ plan: me.plan, billing: billingOf(me) });
       setConfirming(false);
     } catch (err) {
       setError(err);
@@ -178,6 +178,7 @@ function Manage({ onClose }) {
         <button type="button" className="btn btn--outline btn--block" onClick={() => setConfirming(true)}>Cancelar suscripción</button>
       ))}
       {fromServer && state.cloud.token && <RecoveryCode />}
+      {fromServer && <button type="button" className="btn btn--link withdraw-link" onClick={onWithdraw}>Botón de arrepentimiento</button>}
       {!fromServer && (
         <button type="button" className="btn btn--outline btn--block" onClick={() => { update({ plan: 'free' }); onClose(); }}>
           Volver a Gratis (demo)
@@ -187,7 +188,7 @@ function Manage({ onClose }) {
   );
 }
 
-export default function Plans({ onClose, returning = false, onRefresh }) {
+export default function Plans({ onClose, returning = false, onRefresh, onWithdraw }) {
   const { state, update } = useStore();
   const dialog = useRef(null);
   const [prices, setPrices] = useState(LOCAL_PRICES);
@@ -231,7 +232,7 @@ export default function Plans({ onClose, returning = false, onRefresh }) {
       {returning ? <output className="muted plans__lead">{lead}</output> : <p className="muted">{lead}</p>}
 
       {!returning && (isPremium
-        ? <Manage onClose={() => dialog.current?.close()} />
+        ? <Manage onClose={() => dialog.current?.close()} onWithdraw={onWithdraw} />
         : <>
             {state.billing?.status === 'pending' && (
               <button type="button" className="btn btn--soft btn--block" onClick={() => { void recheck(); }} disabled={checking}>
@@ -243,6 +244,7 @@ export default function Plans({ onClose, returning = false, onRefresh }) {
               ? <p className="notice">En la versión de Google Play todavía no se puede contratar Premium. Muy pronto vas a poder hacerlo desde acá.</p>
               : <Offer prices={prices} onDemo={() => { update({ plan: 'premium' }); dialog.current?.close(); }} />}
             {prices.enabled && <RecoverForm />}
+            {prices.enabled && <button type="button" className="btn btn--link withdraw-link" onClick={onWithdraw}>Botón de arrepentimiento</button>}
           </>)}
 
       {!returning && <CompareTable />}
