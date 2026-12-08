@@ -23,3 +23,6 @@ services:
         sync: false
       - key: MP_USD_RATE      # pesos por dólar para convertir USD 2,99 / 19,99 (ej. 1500)
         sync: false
+      # Métricas (opcional): una clave larga al azar para ver GET /api/admin/metrics. Sin ella, no existe.
+      - key: ADMIN_TOKEN
+        sync: false
