@@ -54,6 +54,8 @@ app:
   metrics:
     # Token para GET /api/admin/metrics (variable ADMIN_TOKEN). Vacío = el endpoint no existe.
     admin-token: ${ADMIN_TOKEN:}
+  # Dónde está la app (GitHub Pages). Quien abre la raíz del servidor termina ahí.
+  web-url: ${APP_URL:https://vazquez-ernesto.github.io/My-days-and-your-days/}
   cors:
     allowed-origins: >-
       http://localhost:5173,http://localhost:4173,https://vazquez-ernesto.github.io
