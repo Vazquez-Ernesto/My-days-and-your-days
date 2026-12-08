@@ -3,7 +3,8 @@ import { App, freezeDate, seed } from './helpers.js';
 
 // Simulamos las respuestas de /api/billing para no depender de Mercado Pago (el resto de la API es real).
 const API = 'http://localhost:8080/api/billing';
-const PRICES = { enabled: true, trialDays: 7, monthly: { usd: 2.99, ars: 4485 }, yearly: { usd: 19.99, ars: 29985 } };
+const PRICES = { enabled: true, trialDays: 7, monthly: { usd: 2.99, ars: 4485 }, yearly: { usd: 19.99, ars: 29985 },
+  rate: { arsPerUsd: 1500, source: 'oficial', updatedAt: '2026-11-20T12:00:00Z' } };
 const MP_CHECKOUT = 'https://www.mercadopago.com.ar/subscriptions/checkout?preapproval_id=pre_1';
 const json = (body, status = 200) => ({ status, contentType: 'application/json', body: JSON.stringify(body) });
 
@@ -56,6 +57,7 @@ test('suscribirse con Mercado Pago: elige plan, va a pagar y vuelve con Premium'
   const dialog = page.getByRole('dialog', { name: 'My Days Premium' });
   await expect(dialog.getByRole('radio', { name: /Anual/ })).toBeChecked();
   await expect(dialog.getByText('Se cobra $ 29.985 por año')).toBeVisible();
+  await expect(dialog.getByText(/Al dólar oficial de hoy \(\$ 1\.500\)\./)).toBeVisible(); // con qué dólar se calculó
   await expect(dialog.getByRole('table', { name: 'Qué incluye cada plan' })).toBeVisible();
   await dialog.getByRole('radio', { name: /Mensual/ }).check();
 

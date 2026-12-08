@@ -37,7 +37,7 @@ Render → **mydays-server** → **Environment**. Ninguna va en el repo ni en el
 | `DATABASE_URL` | URL **directa** de Neon (sin `-pooler`), tal como la da Neon | ✅ cargada |
 | `ADMIN_TOKEN` | clave para ver las métricas (64 caracteres al azar) | ✅ cargada — **cambiala** si alguna vez la pegaste en algún lado |
 | `MP_ACCESS_TOKEN` | Access Token de **producción** de Mercado Pago (`APP_USR-…`) | ✅ cargada (cobros activos) |
-| `MP_USD_RATE` | pesos por dólar, solo el número (ej. `1450`) | ✅ cargada |
+| `MP_USD_RATE` | pesos por dólar **de respaldo**, solo el número (ej. `1450`): se usa hasta que llega la cotización automática o si falla | ✅ cargada |
 | `MP_BACK_URL` | opcional: a dónde vuelve la persona después de pagar | por defecto `…/#premium` |
 | `APP_URL` | opcional: a dónde redirige la raíz del servidor | por defecto la app en GitHub Pages |
 | `VAPID_SUBJECT` | opcional: quién manda las notificaciones push | por defecto la URL de la app (las claves VAPID las genera el servidor y las guarda en la base) |
@@ -85,8 +85,15 @@ vuelve a consultar la suscripción en Mercado Pago con el token.
 
 ### Precios
 Se definen en dólares en `server/src/main/resources/application.yml` (USD 2,99 por mes y 19,99 por año,
-7 días de prueba gratis) y se cobran en pesos con `MP_USD_RATE`. **Cuando cambie la cotización, actualizá
-`MP_USD_RATE` en Render.** Las suscripciones ya creadas mantienen su precio.
+7 días de prueba gratis) y se cobran en pesos al **dólar oficial (Banco Nación, venta)**, que el servidor consulta solo en
+[dolarapi.com](https://dolarapi.com/v1/dolares/oficial) al arrancar y cada 6 horas. Las suscripciones ya creadas
+mantienen su precio.
+- La app muestra con qué dólar se calculó ("Al dólar oficial de hoy ($ …)"); `GET /api/billing/prices` trae `rate`
+  con `source` (`oficial` o `manual`) y `updatedAt`. Si ves `manual`, la consulta automática está fallando:
+  mirá el log de Render ("No se pudo consultar la cotización").
+- Control contra datos rotos: si la cotización salta más de 50% de una vez, se ignora y queda la anterior
+  ("Cotización ignorada" en el log). Si fue una devaluación real, actualizá `MP_USD_RATE` y reiniciá el servidor.
+- `USD_RATE_URL` (opcional) cambia la fuente; vacía = solo `MP_USD_RATE`.
 
 Ver los precios que está ofreciendo el servidor:
 ```bash

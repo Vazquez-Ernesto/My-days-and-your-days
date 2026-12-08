@@ -43,9 +43,12 @@ app:
     subject: ${VAPID_SUBJECT:https://vazquez-ernesto.github.io/My-days-and-your-days/}
     scheduler-enabled: true
   billing:
-    # Cobros con Mercado Pago. Sin MP_ACCESS_TOKEN y MP_USD_RATE, los pagos quedan desactivados.
+    # Cobros con Mercado Pago. Sin MP_ACCESS_TOKEN, los pagos quedan desactivados.
     access-token: ${MP_ACCESS_TOKEN:}
-    usd-rate: ${MP_USD_RATE:}          # pesos por dólar: actualizalo cuando cambie la cotización
+    # Pesos por dólar de respaldo: se usa hasta que llega la cotización automática y si la consulta falla.
+    usd-rate: ${MP_USD_RATE:}
+    # Cotización automática (dólar oficial, venta): al arrancar y cada 6 horas. Vacío = solo la manual.
+    rate-url: ${USD_RATE_URL:https://dolarapi.com/v1/dolares/oficial}
     monthly-usd: 2.99
     yearly-usd: 19.99
     trial-days: 7

@@ -42,7 +42,13 @@ class BillingFlowIT {
 
         @Bean @Primary
         FakeMercadoPago fakeMercadoPago() { return new FakeMercadoPago(); }
+
+        /** "dolarapi" de mentira: devuelve lo que ponga el test en {@code dolar}. */
+        @Bean @Primary
+        RateSource fakeRateSource() { return () -> java.util.Optional.ofNullable(dolar.get()); }
     }
+
+    static final java.util.concurrent.atomic.AtomicReference<BigDecimal> dolar = new java.util.concurrent.atomic.AtomicReference<>();
 
     /** Un token cualquiera (no es una credencial real): solo para que los pagos figuren como habilitados. */
     @DynamicPropertySource
@@ -56,6 +62,7 @@ class BillingFlowIT {
     @Autowired MockMvc mvc;
     @Autowired MutableClock clock;
     @Autowired FakeMercadoPago mp;
+    @Autowired ExchangeRates rates;
 
     String ella;
 
@@ -114,7 +121,30 @@ class BillingFlowIT {
                 .andExpect(jsonPath("$.trialDays").value(7))
                 .andExpect(jsonPath("$.monthly.usd").value(2.99))
                 .andExpect(jsonPath("$.monthly.ars").value(4485))   // 2,99 × 1500
-                .andExpect(jsonPath("$.yearly.ars").value(29985));  // 19,99 × 1500
+                .andExpect(jsonPath("$.yearly.ars").value(29985))  // 19,99 × 1500
+                .andExpect(jsonPath("$.rate.arsPerUsd").value(1500))
+                .andExpect(jsonPath("$.rate.source").value("manual"));
+    }
+
+    @Test
+    void la_cotizacion_se_actualiza_sola_y_una_suscripcion_ya_hecha_mantiene_su_precio() throws Exception {
+        String vieja = checkout("MONTHLY");
+        dolar.set(new BigDecimal("1600"));
+        try {
+            rates.refresh();
+        } finally {
+            dolar.set(null);
+        }
+        mvc.perform(get("/api/billing/prices"))
+                .andExpect(jsonPath("$.monthly.ars").value(4784))  // 2,99 × 1600
+                .andExpect(jsonPath("$.rate.source").value("oficial"))
+                .andExpect(jsonPath("$.rate.updatedAt").value("2026-11-22T12:00:00Z"));
+
+        String nuevo = nuevoTelefono();
+        checkout(nuevo, "MONTHLY");
+        assertThat(mp.created.get(1).amountArs()).isEqualByComparingTo("4784");
+        mp.set(vieja, MercadoPago.AUTHORIZED, Instant.parse("2026-12-22T12:00:00Z"));
+        mvc.perform(as(ella, get("/api/billing/me"))).andExpect(jsonPath("$.amountArs").value(4485)); // la de antes, igual
     }
 
     @Test
