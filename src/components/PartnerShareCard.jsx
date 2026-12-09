@@ -54,8 +54,10 @@ function LinkStatus({ onInvite }) {
 
 /** Ajustes del lado de ella: nombre, qué comparte, invitar y vista previa. */
 export default function PartnerShareCard({ onInvite, onPreview }) {
-  const { state, setShare } = useStore();
+  const { state, setShare, goal } = useStore();
   const { shares } = state.sharing;
+  // "Mi embarazo" aparece solo en modo embarazo (Premium)
+  const items = Object.entries(SHARE_LABELS).filter(([key]) => key !== 'pregnancy' || goal === 'pregnant');
   return (
     <div className="card stack">
       <div>
@@ -63,7 +65,7 @@ export default function PartnerShareCard({ onInvite, onPreview }) {
         <p className="muted small">Tu pareja ve solo lo que actives acá. Tus notas privadas y la píldora nunca se comparten.</p>
       </div>
       <div className="share-list">
-        {Object.entries(SHARE_LABELS).map(([key, { label, help }]) => (
+        {items.map(([key, { label, help }]) => (
           <div key={key} className="rem-row__main share-row">
             <div className="grow"><strong className="small">{label}</strong><p className="muted small">{help}</p></div>
             <Toggle id={`share-${key}`} checked={shares[key]} onChange={(on) => setShare(key, on)} label={`Compartir: ${label}`} />

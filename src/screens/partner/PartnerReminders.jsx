@@ -54,6 +54,12 @@ export default function PartnerReminders({ onSettings }) {
             <Toggle id="p-start" checked={prefs.periodStart.on} onChange={(on) => set('periodStart', { on })} label="Empieza su período" />
           </div>
         </div>
+        <div className={`rem-row ${prefs.pregnancyWeek?.on ? '' : 'is-off'}`}>
+          <div className="rem-row__main">
+            <div className="grow"><strong>Empieza una semana nueva de embarazo</strong><p className="muted small">Solo si {name} comparte su embarazo</p></div>
+            <Toggle id="p-preg-week" checked={Boolean(prefs.pregnancyWeek?.on)} onChange={(on) => set('pregnancyWeek', { on })} label="Empieza una semana nueva de embarazo" />
+          </div>
+        </div>
         <div className={`rem-row ${prefs.moments.on ? '' : 'is-off'}`}>
           <div className="rem-row__main">
             <div className="grow"><strong>Comparte cómo se siente</strong><p className="muted small">“Sensible”, “Pensando en ti”, “Extraño tu voz”…</p></div>

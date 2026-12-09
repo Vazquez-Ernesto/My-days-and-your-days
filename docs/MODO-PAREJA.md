@@ -13,6 +13,7 @@ Decisión de producto: el modo pareja es **gratis** mientras crecemos.
 | Mi momento | ✅ | últimos 10 momentos ("Sensible", "Extraño tu voz"…) y su deseo |
 | Síntomas y ánimo | ⬜ | síntomas y ánimo de los últimos 30 días |
 | Ventana fértil y ovulación | ⬜ | si está apagado, él no ve fertilidad en ningún lado |
+| Mi embarazo 🤰 | ⬜ | solo en modo embarazo (Premium): la fecha de la última menstruación (`pregnancy.lmp`); él calcula semanas y fecha probable de parto. Mientras está activo, **no** se manda el ciclo. Aviso para él al empezar cada semana |
 
 **Nunca se comparten:** notas, relaciones sexuales, peso, temperatura ni píldora.
 Lo garantiza `buildSnapshot()` en `src/lib/partner.js` (con tests).

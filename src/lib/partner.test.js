@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
-  buildSnapshot, snapshotView, partnerTips, partnerReminders, latestMoment, demoSnapshot,
+  buildSnapshot, snapshotView, snapshotPregnancy, partnerTips, partnerReminders, latestMoment, demoSnapshot,
   makeInviteCode, inviteLink, parseInvite, timeAgo, visiblePhase, DEFAULT_SHARES, DEFAULT_PARTNER_PREFS,
 } from './partner.js';
 import { startPeriod } from './cycle.js';
@@ -132,5 +132,46 @@ describe('utilidades', () => {
   it('los datos de ejemplo dejan el período a 2 días', () => {
     const view = snapshotView(demoSnapshot(NOW), '2026-11-20');
     expect(view.summary.daysUntilNext).toBe(2);
+  });
+});
+
+describe('embarazo compartido', () => {
+  const pregnant = (shares, plan = 'premium') => ({
+    ...baseState({ ...DEFAULT_SHARES, ...shares }), plan,
+    settings: { cycleLength: 28, periodLength: 5, goal: 'pregnant', pregnancyLmp: '2026-08-01' },
+  });
+
+  it('por defecto NO se comparte: él no ve el embarazo (sigue viendo lo de siempre)', () => {
+    expect(DEFAULT_SHARES.pregnancy).toBe(false);
+    const snap = buildSnapshot(pregnant({}), NOW);
+    expect(snap.pregnancy).toBeUndefined();
+    expect(snapshotPregnancy(snap, '2026-11-20')).toBeNull();
+  });
+
+  it('si ella lo comparte, viaja solo la FUM y el ciclo deja de compartirse', () => {
+    const snap = buildSnapshot(pregnant({ pregnancy: true }), NOW);
+    expect(snap.pregnancy).toEqual({ lmp: '2026-08-01' });
+    expect(snap.cycle).toBeUndefined();
+    expect(snapshotPregnancy(snap, '2026-11-20')).toMatchObject({ week: 15, trimester: 2, dueDate: '2027-05-08' });
+  });
+
+  it('sin Premium, o sin estar en modo embarazo, no se comparte aunque el interruptor esté prendido', () => {
+    expect(buildSnapshot(pregnant({ pregnancy: true }, 'free'), NOW).pregnancy).toBeUndefined();
+    const notPregnant = { ...pregnant({ pregnancy: true }), settings: { cycleLength: 28, periodLength: 5, goal: 'cycle', pregnancyLmp: '2026-08-01' } };
+    expect(buildSnapshot(notPregnant, NOW).pregnancy).toBeUndefined();
+    expect(buildSnapshot(notPregnant, NOW).cycle).toBeDefined();
+  });
+
+  it('consejos por trimestre y un aviso por semana nueva (sin avisos del período)', () => {
+    const snap = buildSnapshot(pregnant({ pregnancy: true }), NOW);
+    const info = snapshotPregnancy(snap, '2026-11-20');
+    expect(partnerTips({ pregnancy: info }).join(' ')).toMatch(/ecografías/);
+    expect(partnerReminders(snap, DEFAULT_PARTNER_PREFS, '2026-11-20')).toEqual(
+      [expect.objectContaining({ type: 'moment' })]); // 15 semanas y 6 días: hoy no empieza semana
+    const week16 = partnerReminders(snap, DEFAULT_PARTNER_PREFS, '2026-11-21');
+    expect(week16[0]).toMatchObject({ id: 'preg-week:w16:2026-08-01', title: 'Ana entra en la semana 16 de embarazo 💗' });
+    expect(week16[0].body).toMatch(/palta/);
+    const off = partnerReminders(snap, { ...DEFAULT_PARTNER_PREFS, pregnancyWeek: { on: false } }, '2026-11-21');
+    expect(off.some((r) => r.type === 'preg-week')).toBe(false);
   });
 });

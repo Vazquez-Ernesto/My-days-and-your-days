@@ -62,7 +62,8 @@ export const LEGAL_SECTIONS = [
     blocks: [
       'Compartís solo lo que elegís en «Qué ve tu pareja». Eso se cifra en tu teléfono (AES-GCM de 256 bits) con una clave que '
         + 'tienen únicamente los dos teléfonos vinculados: el servidor guarda datos cifrados que no puede leer.',
-      'Tu nota privada y la píldora nunca se comparten. Si no compartís la fertilidad, tu pareja no ve nada sobre ella.',
+      'Tu nota privada y la píldora nunca se comparten. Si no compartís la fertilidad, tu pareja no ve nada sobre ella. '
+        + 'El embarazo tampoco se comparte salvo que actives «Mi embarazo» (entonces viaja, cifrada, solo la fecha de tu última menstruación).',
       'Los mensajes (respuestas, notas, momentos y el cuestionario) se borran solos del servidor a los 90 días: cada teléfono ya los guardó. '
         + 'Al desvincular, se borra del servidor todo lo que compartieron.',
     ],

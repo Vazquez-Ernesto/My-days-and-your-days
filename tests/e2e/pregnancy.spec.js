@@ -67,3 +67,56 @@ test('si vence Premium, vuelve a mostrar el ciclo (los datos del embarazo se gua
   await expect(page.getByRole('progressbar', { name: 'Avance del embarazo' })).toHaveCount(0);
   await expect(page.getByText('Próximo período')).toBeVisible();
 });
+
+test.describe('compartir el embarazo con la pareja', () => {
+  const pregnant = { plan: 'premium', sharing: { name: 'Ana', shares: {}, moments: [] },
+    settings: { goal: 'pregnant', pregnancyLmp: '2026-08-01' } };
+
+  test('apagado por defecto: él no ve el embarazo; al activarlo ve semanas, parto y consejos (y ya no el ciclo)', async ({ page }) => {
+    await seed(page, pregnant);
+    const app = new App(page);
+    await app.goto();
+    await app.openSettings();
+    const share = page.getByRole('switch', { name: 'Compartir: Mi embarazo 🤰' });
+    await expect(share).not.toBeChecked();
+
+    await page.getByRole('button', { name: 'Ver lo que ve tu pareja' }).click();
+    await expect(page.getByText('Así te ve tu pareja, Ana')).toBeVisible();
+    await expect(page.getByRole('progressbar', { name: 'Embarazo de Ana' })).toHaveCount(0);
+    await expect(page.locator('main')).not.toContainText(/embarazo|semana \d|bebé/i);
+    await page.getByRole('button', { name: 'Volver' }).click();
+
+    await share.check();
+    await page.getByRole('button', { name: 'Ver lo que ve tu pareja' }).click();
+    await expect(page.getByRole('progressbar', { name: 'Embarazo de Ana' })).toHaveAttribute('aria-valuetext', '15 semanas y 6 días de embarazo');
+    await expect(page.getByText('8 de mayo de 2027')).toBeVisible();
+    await expect(page.getByText(/El bebé tiene más o menos el tamaño de una manzana/)).toBeVisible();
+    await expect(page.getByText(/ecografías/)).toBeVisible(); // consejo del segundo trimestre
+    await expect(page.getByText('Su próximo período')).toHaveCount(0);
+    await expect(page.locator('.ring svg')).toHaveCount(0); // sin anillo del ciclo
+  });
+
+  test('llevando el ciclo, la opción "Mi embarazo" ni aparece', async ({ page }) => {
+    await seed(page, { plan: 'premium' });
+    const app = new App(page);
+    await app.goto();
+    await app.openSettings();
+    await expect(page.getByRole('switch', { name: 'Compartir: Ventana fértil y ovulación' })).toBeVisible();
+    await expect(page.getByRole('switch', { name: 'Compartir: Mi embarazo 🤰' })).toHaveCount(0);
+  });
+
+  test('él: aviso el día que empieza una semana nueva y el calendario no se rompe sin ciclo', async ({ page }) => {
+    const snapshot = { v: 1, name: 'Ana', updatedAt: '2026-11-20T12:00:00Z', shares: { pregnancy: true }, pregnancy: { lmp: '2026-08-07' } };
+    await seed(page, { role: 'partner', periodDays: [], partner: { snapshot, myName: 'Leo', replies: [] } });
+    const app = new App(page);
+    await app.goto();
+    await expect(page.getByRole('status').filter({ hasText: 'Ana entra en la semana 15 de embarazo 💗' })).toBeVisible();
+    await expect(page.getByRole('progressbar', { name: 'Embarazo de Ana' })).toHaveAttribute('aria-valuetext', '15 semanas de embarazo');
+    await app.openTab('Avisos');
+    await expect(page.getByRole('switch', { name: 'Empieza una semana nueva de embarazo' })).toBeChecked();
+    await app.openTab('Calendario');
+    await expect(page.getByRole('heading', { name: 'Calendario de Ana' })).toBeVisible();
+    await expect(page.getByText(/Ana está de 15 semanas: su ciclo está en pausa/)).toBeVisible();
+    await expect(page.getByText('14 de mayo de 2027')).toBeVisible();
+  });
+});

@@ -6,7 +6,8 @@ import { MONTHS, formatLong } from '../../lib/dates.js';
 import { useMonthNav } from '../CalendarScreen.jsx';
 import { useState } from 'react';
 import { dayStatus, cycleDayOf } from '../../lib/cycle.js';
-import { snapshotView } from '../../lib/partner.js';
+import { snapshotView, snapshotPregnancy } from '../../lib/partner.js';
+import { weeksText } from '../../lib/pregnancy.js';
 import SharedDay from '../../components/SharedDay.jsx';
 import DayNoteEditor from '../../components/DayNoteEditor.jsx';
 
@@ -21,10 +22,15 @@ export default function PartnerCalendar({ onSettings }) {
   const hideFertile = !snap.shares?.fertile;
 
   if (!view) {
+    const pregnancy = snapshotPregnancy(snap, today);
     return (
       <section className="screen">
-        <Header title="Calendario" onSettings={onSettings} />
-        <div className="card center"><p className="muted">{snap.name} no comparte su ciclo por ahora.</p></div>
+        <Header title={`Calendario de ${snap.name}`} onSettings={onSettings} />
+        <div className="card center">
+          {pregnancy
+            ? <p>{snap.name} está de {weeksText(pregnancy)}: su ciclo está en pausa. Fecha probable de parto: <strong>{formatLong(pregnancy.dueDate)} de {pregnancy.dueDate.slice(0, 4)}</strong>.</p>
+            : <p className="muted">{snap.name} no comparte su ciclo por ahora.</p>}
+        </div>
       </section>
     );
   }
