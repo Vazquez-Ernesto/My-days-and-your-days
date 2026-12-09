@@ -113,6 +113,33 @@ Diseño completo en [`MODO-PAREJA.md`](MODO-PAREJA.md).
 - [x] Compartir el embarazo con la pareja (opcional, cifrado, apagado por defecto) — v0.37
 - [x] Semanas de embarazo en el informe para la médica/o (edad gestacional, FPP, síntomas por trimestre, semana en cada peso) — v0.38
 
-## 4. Aviso importante
+### Informe de PWABuilder (v0.38.1)
+- [x] Service worker detectado: PWABuilder busca `navigator.serviceWorker.register(...)` **solo en el HTML**;
+  ahora el registro va escrito en `index.html` (lo agrega `vite.config.js` al compilar)
+- [x] Manifest: `launch_handler` (recomendado), `dir` y `edge_side_panel`
+- [ ] `iarc_rating_id`: sale del cuestionario de clasificación de Play Console (cuando esté hecho)
+- [ ] `related_applications`: con el Package ID de Play (cuando exista el paquete). Dejar
+  `prefer_related_applications: false` para que la web siga ofreciendo instalar la PWA
+- No van, a propósito: `display_override` con `window-controls-overlay` (es para ventanas de escritorio),
+  `file_handlers`, `protocol_handlers`, `scope_extensions`, `note_taking` y `tabbed`: no le sirven a la app.
+  Tampoco ponemos eventos vacíos en el service worker solo para sumar puntos.
+
+## 4. Evolutivos (después del lanzamiento)
+Ordenados por valor para la usuaria / esfuerzo. Ninguno es necesario para publicar en Play.
+
+| # | Evolutivo | Para qué | Esfuerzo | Plan |
+|---|---|---|---|---|
+| 1 | **Origen de la fecha de parto** (FUM o ecografía) | El informe dice de dónde sale la FPP; la obstetra corrige por ecografía | Bajo | Premium |
+| 2 | **Background Sync** (`sync` en el service worker) | Lo que se comparte con la pareja sin internet sale solo cuando vuelve la conexión, aunque la app esté cerrada | Medio: el SW tiene que leer la clave de IndexedDB y cifrar | Gratis |
+| 3 | **Periodic Background Sync** (`periodicsync`) | Actualizar los datos de la pareja y los recordatorios locales una vez por día sin abrir la app (solo Android/Chrome con la app instalada) | Medio | Gratis |
+| 4 | **Share Target** | Compartir a My Days un texto (por ej. lo que dijo la médica) y que quede en la nota del día | Bajo-medio | Gratis |
+| 5 | **Widgets** (Windows; Android todavía no los soporta en PWA) | Ver "faltan N días" sin abrir la app | Alto, poco alcance hoy | — |
+| 6 | Modo posparto / lactancia | Seguir después del parto (vuelta del ciclo, tomas) | Alto | Premium |
+| 7 | App Store (iOS) | Hoy se instala desde Safari | Alto (cuenta paga, revisión de Apple) | — |
+| 8 | Idiomas (portugués, inglés) | Brasil y resto de LatAm | Medio (todos los textos están en castellano) | — |
+
+Privacidad en todos: lo compartido sigue cifrado de punta a punta; la nota privada y la píldora nunca se comparten.
+
+## 5. Aviso importante
 Las predicciones son estimaciones estadísticas. La app debe decir claramente que
 **no es un método anticonceptivo ni un dispositivo médico** (ya está en la pantalla de inicio).
