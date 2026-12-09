@@ -19,7 +19,8 @@ test('envía notificación del sistema una sola vez por día', async ({ page }) 
   await expect.poll(() => sentNotifications(page)).toEqual([
     { title: 'Tu período llega en 2 días', body: 'Un buen momento para prepararte.' },
   ]);
-  expect((await app.savedState()).notified).toEqual(['period-soon:2026-11-29']);
+  // se guarda en el teléfono justo después de avisar: esperamos en vez de leer una sola vez
+  await expect.poll(async () => (await app.savedState()).notified).toEqual(['period-soon:2026-11-29']);
 
   await page.reload();
   await expect(app.ringBig).toBeVisible();

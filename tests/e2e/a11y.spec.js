@@ -110,6 +110,18 @@ for (const theme of ['light', 'dark']) {
       await audit(page, 'Tu objetivo');
     });
 
+    test('embarazo compartido: lo que ve él (Hoy y calendario)', async ({ page }) => {
+      const snapshot = { v: 1, name: 'Ana', updatedAt: '2026-11-20T12:00:00Z', shares: { pregnancy: true }, pregnancy: { lmp: '2026-08-07' } };
+      await seed(page, { role: 'partner', periodDays: [], partner: { snapshot, myName: 'Leo', replies: [] }, settings: { theme } });
+      const app = new App(page);
+      await app.goto();
+      await expect(page.getByRole('progressbar', { name: 'Embarazo de Ana' })).toBeVisible();
+      await audit(page, 'Embarazo compartido');
+      await app.openTab('Calendario');
+      await expect(page.getByText(/su ciclo está en pausa/)).toBeVisible();
+      await audit(page, 'Calendario con embarazo');
+    });
+
     test('buscando embarazo (Hoy)', async ({ page }) => {
       await seed(page, { plan: 'premium', settings: { theme, goal: 'conceive', conceiveSince: '2026-11-01' } });
       await new App(page).goto();

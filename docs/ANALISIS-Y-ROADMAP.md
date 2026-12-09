@@ -110,7 +110,8 @@ Diseño completo en [`MODO-PAREJA.md`](MODO-PAREJA.md).
 - [ ] ASO en español
 - [ ] Conversión Gratis → Premium medida con las métricas (objetivo inicial 2–4%) — las métricas anónimas ya están (v0.34, `/api/admin/metrics` → `funnel`)
 - [x] Modo embarazo y modo "buscando embarazo" (contenido Premium) — v0.36, en Ajustes → Tu objetivo
-- [ ] Compartir el embarazo con la pareja (opcional, cifrado) y semanas en el informe para la médica/o
+- [x] Compartir el embarazo con la pareja (opcional, cifrado, apagado por defecto) — v0.37
+- [ ] Semanas de embarazo en el informe para la médica/o
 
 ## 4. Aviso importante
 Las predicciones son estimaciones estadísticas. La app debe decir claramente que

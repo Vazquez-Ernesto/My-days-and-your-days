@@ -2,6 +2,8 @@
 // Todo son funciones puras: en la etapa B el "snapshot" viajará cifrado por el servidor.
 import { groupPeriods, predictCycles, cycleSummary, averages } from './cycle.js';
 import { addDays, diffDays, todayISO } from './dates.js';
+import { pregnancyInfo, validLmp, babySize } from './pregnancy.js';
+import { hasFeature } from '../state/plans.js';
 
 export const MOMENTS = [
   { id: 'good', emoji: '🌸', label: 'Bien' },
@@ -18,6 +20,7 @@ export const REPLIES = ['Te llevo chocolate 🍫', '¿Necesitás algo? 💗', 'T
 
 export const DEFAULT_SHARES = {
   cycle: true, moments: true, flow: true, notes: true, symptoms: false, sex: false, body: false, fertile: false,
+  pregnancy: false, // el embarazo se comparte solo si ella lo activa
 };
 export const SHARED_DAYS = 60;
 
@@ -30,6 +33,7 @@ export const SHARE_LABELS = {
   sex: { label: 'Vida sexual', help: 'Los días con relaciones (con o sin protección, orgasmo)' },
   body: { label: 'Peso y temperatura', help: 'Lo que registres en el día' },
   fertile: { label: 'Ventana fértil y ovulación', help: 'Si buscan (o evitan) un embarazo' },
+  pregnancy: { label: 'Mi embarazo 🤰', help: 'Las semanas y la fecha probable de parto, si estás en modo embarazo. Mientras lo compartas, el ciclo no se comparte' },
 };
 
 export const DEFAULT_PARTNER_PREFS = {
@@ -37,6 +41,7 @@ export const DEFAULT_PARTNER_PREFS = {
   periodSoon: { on: true, daysBefore: 2 },
   periodStart: { on: true },
   moments: { on: true },
+  pregnancyWeek: { on: true }, // cada semana nueva de embarazo (si ella lo comparte)
 };
 
 /** Arma lo que ella comparte, respetando sus permisos. */
@@ -44,7 +49,12 @@ export function buildSnapshot(state, now = new Date()) {
   const { sharing, periodDays, settings, logs } = state;
   const s = sharing.shares;
   const snap = { v: 1, name: sharing.name?.trim() || 'Tu pareja', updatedAt: now.toISOString(), shares: { ...s } };
-  if (s.cycle) {
+  // Embarazo (Premium): solo si ella lo comparte. Mientras tanto el ciclo está en pausa y no se manda.
+  const pregnant = hasFeature(state.plan, 'pregnancyModes') && settings.goal === 'pregnant'
+    && validLmp(settings.pregnancyLmp, todayISO(now));
+  if (s.pregnancy && pregnant) {
+    snap.pregnancy = { lmp: settings.pregnancyLmp };
+  } else if (s.cycle) {
     snap.cycle = { periodDays: [...periodDays], cycleLength: settings.cycleLength, periodLength: settings.periodLength };
   }
   if (s.moments) {
@@ -78,6 +88,9 @@ export function visiblePhase(summary, showFertile) {
   if (!summary || showFertile || !['fertile', 'ovulation'].includes(summary.phase)) return summary?.phase ?? null;
   return summary.cycleDay < summary.ovulationDay ? 'follicular' : 'luteal';
 }
+
+/** Semanas de embarazo de ella (null si no está embarazada o no lo comparte). */
+export const snapshotPregnancy = (snap, today) => pregnancyInfo(snap?.pregnancy?.lmp, today);
 
 /** Calcula el ciclo de ella a partir del snapshot (null si no comparte el ciclo). */
 export function snapshotView(snap, today) {
@@ -131,13 +144,46 @@ const MOMENT_TIPS = {
   cuddles: 'Necesita mimos: ya sabés qué hacer 🤗',
 };
 
-/** Consejos para él, priorizando lo más concreto: momento > síntomas de hoy > fase. Máximo 3. */
-export function partnerTips({ summary, symptomsToday = [], moment = null }) {
+/** Consejos para él durante el embarazo, por trimestre. */
+const PREGNANCY_TIPS = {
+  1: ['Las náuseas y el cansancio son comunes estas semanas: encargate de las comidas y de lo que puedas en casa.',
+    'Acompañala al primer control prenatal si puede ser.'],
+  2: ['Acompañala a los controles y a las ecografías: es lindo vivirlo juntos.',
+    'Buen momento para organizar juntos lo que van a necesitar.'],
+  3: ['Armen juntos el bolso para la maternidad y tené a mano cómo llegar al hospital.',
+    'Dormir le puede costar: un almohadón extra y paciencia ayudan.'],
+};
+
+/** Consejos para él, priorizando lo más concreto: momento > síntomas de hoy > fase (o trimestre). Máximo 3. */
+export function partnerTips({ summary, symptomsToday = [], moment = null, pregnancy = null }) {
   const tips = [];
   if (moment && MOMENT_TIPS[moment.id]) tips.push(MOMENT_TIPS[moment.id]);
   for (const s of symptomsToday) if (SYMPTOM_TIPS[s]) tips.push(SYMPTOM_TIPS[s]);
-  if (summary) tips.push(...(PHASE_TIPS[summary.phase] ?? []));
+  if (pregnancy) tips.push(...PREGNANCY_TIPS[pregnancy.trimester]);
+  else if (summary) tips.push(...(PHASE_TIPS[summary.phase] ?? []));
   return [...new Set(tips)].slice(0, 3);
+}
+
+/** Avisos del período de ella (si comparte el ciclo). */
+function periodPartnerReminders(s, prefs, name, add) {
+  if (!s) return;
+  const d = s.daysUntilNext;
+  if (prefs.periodStart.on && s.onPeriod && s.periodDay === 1) {
+    add('p-started', `Empezó el período de ${name}`, 'Hoy puede necesitar un poco más de cuidado 💗');
+  } else if (prefs.periodSoon.on && !s.onPeriod && s.phase !== 'late' && d === 0) {
+    add('p-today', `El período de ${name} podría llegar hoy`, 'Estate atento a cómo se siente.');
+  } else if (prefs.periodSoon.on && !s.onPeriod && d > 0 && d <= prefs.periodSoon.daysBefore) {
+    add('p-soon', `El período de ${name} llega en ${d} día${d === 1 ? '' : 's'}`, 'Buen momento para tener paciencia extra y algún mimo preparado.');
+  }
+}
+
+/** El día que empieza una semana nueva de embarazo (si ella lo comparte). */
+function pregnancyPartnerReminder(snap, prefs, today, name, add) {
+  const p = snapshotPregnancy(snap, today);
+  if (!prefs.pregnancyWeek?.on || p?.weekDay !== 0 || p.week < 4) return;
+  const baby = babySize(p.week);
+  add('preg-week', `${name} entra en la semana ${p.week} de embarazo 💗`,
+    baby ? `El bebé tiene más o menos el tamaño de ${baby.size}.` : 'Preguntale cómo se siente hoy.', `w${p.week}:${snap.pregnancy.lmp}`);
 }
 
 /** Avisos para él. El id lleva fecha (o la hora del momento) para no repetirse. */
@@ -145,20 +191,9 @@ export function partnerReminders(snap, prefs, today, seenMomentAt = null) {
   if (!snap) return [];
   const out = [];
   const name = snap.name;
-  const view = snapshotView(snap, today);
-  const s = view?.summary;
   const add = (type, title, body, idSuffix = today) => out.push({ id: `${type}:${idSuffix}`, type, time: '09:00', title, body });
-
-  if (s) {
-    const d = s.daysUntilNext;
-    if (prefs.periodStart.on && s.onPeriod && s.periodDay === 1) {
-      add('p-started', `Empezó el período de ${name}`, 'Hoy puede necesitar un poco más de cuidado 💗');
-    } else if (prefs.periodSoon.on && !s.onPeriod && s.phase !== 'late' && d === 0) {
-      add('p-today', `El período de ${name} podría llegar hoy`, 'Estate atento a cómo se siente.');
-    } else if (prefs.periodSoon.on && !s.onPeriod && d > 0 && d <= prefs.periodSoon.daysBefore) {
-      add('p-soon', `El período de ${name} llega en ${d} día${d === 1 ? '' : 's'}`, 'Buen momento para tener paciencia extra y algún mimo preparado.');
-    }
-  }
+  periodPartnerReminders(snapshotView(snap, today)?.summary, prefs, name, add);
+  pregnancyPartnerReminder(snap, prefs, today, name, add);
   const m = latestMoment(snap);
   if (prefs.moments.on && m && (!seenMomentAt || m.at > seenMomentAt)) {
     out.push({ id: `moment:${m.at}`, type: 'moment', time: '00:00', title: `${name} compartió: ${m.emoji} ${m.label}`, body: 'Tocá para responderle.' });

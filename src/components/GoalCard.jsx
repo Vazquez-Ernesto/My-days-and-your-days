@@ -73,7 +73,7 @@ export default function GoalCard({ onUpgrade }) {
           </div>
           <small id={`${id}-help`} className="muted">Cargá una de las dos: la otra se calcula sola. Si tu obstetra te dio otra fecha, usá esa.</small>
           {draftError && <p className="notice notice--error" role="alert">{draftError}</p>}
-          <p className="muted small">Mientras estés en modo embarazo no te avisamos del período ni de la ventana fértil. Tu pareja no ve el embarazo en la app: eso lo contás vos 💗</p>
+          <p className="muted small">Mientras estés en modo embarazo no te avisamos del período ni de la ventana fértil. Tu pareja ve el embarazo solo si lo activás en Modo pareja → Mi embarazo 🤰</p>
         </div>
       )}
     </div>

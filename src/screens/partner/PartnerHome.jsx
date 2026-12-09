@@ -11,7 +11,8 @@ import SharedDay from '../../components/SharedDay.jsx';
 import { CoupleAvatars } from '../../components/Avatar.jsx';
 import Mascot, { PHASE_MOOD } from '../../components/Mascot.jsx';
 import { PHASES, pregnancyChance, nextFertileWindow } from '../../lib/cycle.js';
-import { snapshotView, latestMoment, partnerTips, timeAgo, visiblePhase, REPLIES } from '../../lib/partner.js';
+import { snapshotView, snapshotPregnancy, latestMoment, partnerTips, timeAgo, visiblePhase, REPLIES } from '../../lib/partner.js';
+import { PregnancyRing, PregnancyWidgets, BabyCard } from '../../components/PregnancyParts.jsx';
 import { formatShort, diffDays } from '../../lib/dates.js';
 import { CHANCE_TEXT, Greeting, PHASE_SHORT } from '../Home.jsx';
 
@@ -35,7 +36,8 @@ export default function PartnerHome({ snapshot, preview = false, onSettings, onC
   const showFertile = Boolean(snapshot.shares?.fertile);
   const symptomsToday = snapshot.days?.[today]?.symptoms ?? [];
   const phase = visiblePhase(s, showFertile); // sin permiso, nunca "fértil" ni "ovulación"
-  const tips = partnerTips({ summary: s && { ...s, phase }, symptomsToday, moment });
+  const pregnancy = snapshotPregnancy(snapshot, today); // solo si ella lo comparte
+  const tips = partnerTips({ summary: s && { ...s, phase }, symptomsToday, moment, pregnancy });
   const next = view?.predictions?.[0];
   const fertile = view && showFertile ? nextFertileWindow(view.periods, view.settings, view.predictions, today) : null;
   const me = preview
@@ -110,7 +112,15 @@ export default function PartnerHome({ snapshot, preview = false, onSettings, onC
         </div>
       ))}
 
-      {s ? (
+      {pregnancy && (
+        <>
+          <div className="hero"><PregnancyRing info={pregnancy} label={`Embarazo de ${name}`} /></div>
+          <PregnancyWidgets info={pregnancy} />
+          <BabyCard info={pregnancy} lead="El bebé" />
+        </>
+      )}
+
+      {!pregnancy && (s ? (
         <div className="hero">
           <CycleRing summary={s} hideFertile={!showFertile}>
             <span className={`phase-chip phase-chip--${phase}`}>{PHASE_SHORT[phase]}</span>
@@ -121,9 +131,9 @@ export default function PartnerHome({ snapshot, preview = false, onSettings, onC
         </div>
       ) : !snapshot.waiting && (
         <div className="card center"><p className="muted">{name} no comparte su ciclo por ahora.</p></div>
-      )}
+      ))}
 
-      {(next || moment || fertile) && (
+      {!pregnancy && (next || moment || fertile) && (
         <div className="widgets">
           {next && (
             <div className="widget widget--period">
