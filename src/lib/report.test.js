@@ -65,3 +65,49 @@ describe('informe para la médica/o', () => {
     expect(full).toMatch(/"sin proteccion","Me dolió mucho"/);
   });
 });
+
+describe('informe en modo embarazo', () => {
+  // FUM 3/11 (el último período); hoy 15/1/2027 = 10+3 semanas
+  const pregnant = {
+    ...state, plan: 'premium',
+    settings: { cycleLength: 28, periodLength: 5, goal: 'pregnant', pregnancyLmp: '2026-11-03' },
+    logs: {
+      ...state.logs,
+      '2026-12-20': { symptoms: ['Náuseas', 'Cansancio'], weight: 61 },
+      '2027-01-10': { symptoms: ['Náuseas'], weight: 61.5 },
+    },
+  };
+  const r = buildReport(pregnant, '2027-01-15', { months: 6 });
+
+  it('resumen con edad gestacional, trimestre y fecha probable de parto', () => {
+    expect(r.pregnancy).toEqual({ lmp: '2026-11-03', dueDate: '2027-08-10', ga: '10+3', week: 10, weekDay: 3, trimester: 1 });
+    expect(r.lastPeriodStart).toBe('2026-11-03');
+    expect(r.cycles.at(-1)).toMatchObject({ start: '2026-11-03', length: null, pregnancy: true }); // "Embarazo", no "En curso"
+  });
+
+  it('síntomas: los de antes de la FUM por fase del ciclo y los del embarazo por trimestre', () => {
+    expect(r.symptoms.map((s) => s.symptom)).toEqual(['Cólicos']);
+    expect(r.pregnancySymptoms).toEqual([
+      { symptom: 'Náuseas', total: 2, byTrimester: { 1: 2, 2: 0, 3: 0 } },
+      { symptom: 'Cansancio', total: 1, byTrimester: { 1: 1, 2: 0, 3: 0 } },
+    ]);
+  });
+
+  it('peso con la semana de embarazo (y la planilla suma la columna)', () => {
+    expect(r.weights).toEqual([
+      { date: '2026-11-04', value: 60, ga: '0+1' },
+      { date: '2026-12-20', value: 61, ga: '6+5' },
+      { date: '2027-01-10', value: 61.5, ga: '9+5' },
+    ]);
+    const csv = reportCsv(pregnant, '2027-01-15', { months: 6 }).split('\n');
+    expect(csv[0]).toMatch(/"peso","semana_embarazo"$/);
+    expect(csv).toContain('"2027-01-10","no","","","Náuseas","","","61.5","9+5"');
+    expect(csv).toContain('"2026-10-07","si","Abundante","","Cólicos","","","",""'); // antes de la FUM: vacía
+  });
+
+  it('sin Premium o fuera del modo embarazo, el informe es el de siempre', () => {
+    expect(buildReport({ ...pregnant, plan: 'free' }, '2027-01-15').pregnancy).toBeNull();
+    expect(buildReport(state, '2026-11-20').pregnancySymptoms).toBeNull();
+    expect(reportCsv(state, '2026-11-20').split('\n')[0]).not.toMatch(/semana_embarazo/);
+  });
+});

@@ -4,6 +4,9 @@ import Header from '../components/Header.jsx';
 import { buildReport, reportCsv } from '../lib/report.js';
 import { PHASES } from '../lib/stats.js';
 import { formatLong } from '../lib/dates.js';
+import { weeksText } from '../lib/pregnancy.js';
+
+const TRIMESTERS = [[1, '1.er trimestre'], [2, '2.º trimestre'], [3, '3.er trimestre']];
 
 const RANGES = [3, 6, 12];
 /** dd/mm/aaaa: el formato que usan en la consulta (y sin dudas si el informe cruza de año). */
@@ -22,9 +25,15 @@ function download(text, name) {
 /** Una fila por fecha con temperatura y/o peso. */
 function measureRows(r) {
   const rows = {};
-  for (const t of r.temps) rows[t.date] = { ...rows[t.date], date: t.date, temp: t.value };
-  for (const w of r.weights) rows[w.date] = { ...rows[w.date], date: w.date, weight: w.value };
+  for (const t of r.temps) rows[t.date] = { ...rows[t.date], date: t.date, ga: t.ga, temp: t.value };
+  for (const w of r.weights) rows[w.date] = { ...rows[w.date], date: w.date, ga: w.ga, weight: w.value };
   return Object.values(rows).sort((a, b) => a.date.localeCompare(b.date));
+}
+
+/** Largo del ciclo: días, "En curso" o "Embarazo" (el ciclo de la FUM). */
+function cycleLengthText(c) {
+  if (c.length) return `${c.length} días`;
+  return c.pregnancy ? 'Embarazo' : 'En curso';
 }
 
 const REG_TEXT = {
@@ -44,6 +53,7 @@ export default function Report({ onBack }) {
   const [includeSex, setIncludeSex] = useState(false);
   const opts = { months, includeNotes, includeSex };
   const r = useMemo(() => buildReport(state, today, opts), [state, today, months, includeNotes, includeSex]); // eslint-disable-line react-hooks/exhaustive-deps
+  const preg = r.pregnancy;
 
   return (
     <section className="screen">
@@ -84,7 +94,7 @@ export default function Report({ onBack }) {
 
       <article className="report" aria-labelledby="report-title">
         <header className="report__head">
-          <h1 id="report-title">Informe del ciclo menstrual</h1>
+          <h1 id="report-title">{preg ? 'Informe del embarazo y del ciclo menstrual' : 'Informe del ciclo menstrual'}</h1>
           <p>
             {r.name && <><strong>{r.name}</strong> · </>}
             Generado el {fmtYear(r.generatedOn)} · Período: {fmtYear(r.from)} al {fmtYear(r.generatedOn)}
@@ -95,13 +105,22 @@ export default function Report({ onBack }) {
           <h2>Resumen</h2>
           <dl className="report__summary">
             <div><dt>Fecha de última menstruación (FUM)</dt><dd>{fmtYear(r.lastPeriodStart)}</dd></div>
+            {preg && (
+              <>
+                <div><dt>Edad gestacional (por FUM)</dt><dd>{preg.ga} semanas ({weeksText(preg)})</dd></div>
+                <div><dt>Trimestre</dt><dd>{TRIMESTERS[preg.trimester - 1][1]}</dd></div>
+                <div><dt>Fecha probable de parto (FPP)</dt><dd>{fmtYear(preg.dueDate)}</dd></div>
+              </>
+            )}
             <div><dt>Ciclo promedio</dt><dd>{r.summary ? `${r.summary.cycleLength} días` : '—'}</dd></div>
             <div><dt>Duración promedio del sangrado</dt><dd>{r.summary ? `${r.summary.periodLength} días` : '—'}</dd></div>
             <div><dt>Regularidad</dt><dd>{REG_TEXT[r.regularity.status](r.regularity)}</dd></div>
-            <div>
-              <dt>Próximo período estimado</dt>
-              <dd>{r.summary ? fmtYear(r.summary.nextPeriod) : '—'}{r.summary?.daysLate ? ` (${r.summary.daysLate} días de atraso)` : ''}</dd>
-            </div>
+            {!preg && (
+              <div>
+                <dt>Próximo período estimado</dt>
+                <dd>{r.summary ? fmtYear(r.summary.nextPeriod) : '—'}{r.summary?.daysLate ? ` (${r.summary.daysLate} días de atraso)` : ''}</dd>
+              </div>
+            )}
             {r.pill && <div><dt>Píldora anticonceptiva</dt><dd>Marcada {r.pill.taken} de {r.pill.days} días</dd></div>}
           </dl>
         </section>
@@ -118,7 +137,7 @@ export default function Report({ onBack }) {
                     <th scope="row">{fmt(c.start)}</th>
                     <td>{c.bleedingDays}</td>
                     <td>{c.flow ?? '—'}</td>
-                    <td>{c.length ? `${c.length} días` : 'En curso'}</td>
+                    <td>{cycleLengthText(c)}</td>
                   </tr>
                 ))}
               </tbody>
@@ -128,7 +147,7 @@ export default function Report({ onBack }) {
 
         {r.symptoms.length > 0 && (
           <section>
-            <h2>Síntomas</h2>
+            <h2>{preg ? 'Síntomas antes del embarazo' : 'Síntomas'}</h2>
             <table>
               <caption className="visually-hidden">Síntomas y fase del ciclo en que aparecen</caption>
               <thead>
@@ -140,6 +159,27 @@ export default function Report({ onBack }) {
                     <th scope="row">{s.symptom}</th>
                     <td>{s.total}</td>
                     {PHASES.map((p) => <td key={p.id}>{s.pct[p.id] ? `${s.pct[p.id]}%` : '—'}</td>)}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </section>
+        )}
+
+        {r.pregnancySymptoms?.length > 0 && (
+          <section>
+            <h2>Síntomas durante el embarazo</h2>
+            <table>
+              <caption className="visually-hidden">Síntomas registrados desde la FUM, por trimestre</caption>
+              <thead>
+                <tr><th scope="col">Síntoma</th><th scope="col">Veces</th>{TRIMESTERS.map(([t, label]) => <th key={t} scope="col">{label}</th>)}</tr>
+              </thead>
+              <tbody>
+                {r.pregnancySymptoms.map((s) => (
+                  <tr key={s.symptom}>
+                    <th scope="row">{s.symptom}</th>
+                    <td>{s.total}</td>
+                    {TRIMESTERS.map(([t]) => <td key={t}>{s.byTrimester[t] || '—'}</td>)}
                   </tr>
                 ))}
               </tbody>
@@ -159,11 +199,12 @@ export default function Report({ onBack }) {
             <h2>Temperatura y peso</h2>
             <table>
               <caption className="visually-hidden">Temperatura basal y peso registrados</caption>
-              <thead><tr><th scope="col">Fecha</th><th scope="col">Temperatura</th><th scope="col">Peso</th></tr></thead>
+              <thead><tr><th scope="col">Fecha</th>{preg && <th scope="col">Semana</th>}<th scope="col">Temperatura</th><th scope="col">Peso</th></tr></thead>
               <tbody>
                 {measureRows(r).map((m) => (
                   <tr key={m.date}>
                     <th scope="row">{fmt(m.date)}</th>
+                    {preg && <td>{m.ga || '—'}</td>}
                     <td>{m.temp ? `${num(m.temp, 1)} °C` : '—'}</td>
                     <td>{m.weight ? `${num(m.weight, 1)} kg` : '—'}</td>
                   </tr>
@@ -188,7 +229,7 @@ export default function Report({ onBack }) {
         )}
 
         <footer className="report__foot">
-          Generado con My Days a partir de lo que registró la usuaria. Las fechas futuras son estimaciones. No reemplaza una consulta médica.
+          Generado con My Days a partir de lo que registró la usuaria. Las fechas futuras son estimaciones.{preg ? ' La edad gestacional y la FPP se calculan desde la FUM (regla de Naegele); si hay una ecografía que la corrige, vale esa.' : ''} No reemplaza una consulta médica.
         </footer>
       </article>
     </section>
