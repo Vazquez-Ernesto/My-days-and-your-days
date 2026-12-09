@@ -75,24 +75,38 @@
   "screenshots": [
     {
       "src": "presentacion/img/hoy-claro.jpg",
-      "sizes": "1170x2532",
+      "sizes": "1170x1992",
       "type": "image/jpeg",
       "form_factor": "narrow",
       "label": "Inicio: días para tu período y fase del ciclo"
     },
     {
       "src": "presentacion/img/calendario-claro.jpg",
-      "sizes": "1170x2532",
+      "sizes": "1170x1992",
       "type": "image/jpeg",
       "form_factor": "narrow",
       "label": "Calendario con período, días fértiles y registros"
     },
     {
       "src": "presentacion/img/pareja-noche.jpg",
-      "sizes": "1170x2532",
+      "sizes": "1170x1992",
       "type": "image/jpeg",
       "form_factor": "narrow",
       "label": "Modo pareja, en el tema noche"
+    },
+    {
+      "src": "presentacion/img/escritorio-hoy-claro.jpg",
+      "sizes": "1280x800",
+      "type": "image/jpeg",
+      "form_factor": "wide",
+      "label": "Inicio en la compu: días para tu período y fase del ciclo"
+    },
+    {
+      "src": "presentacion/img/escritorio-calendario-noche.jpg",
+      "sizes": "1280x800",
+      "type": "image/jpeg",
+      "form_factor": "wide",
+      "label": "Calendario en la compu, en el tema noche"
     }
   ],
   "prefer_related_applications": false,

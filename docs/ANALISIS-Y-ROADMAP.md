@@ -117,6 +117,7 @@ Diseño completo en [`MODO-PAREJA.md`](MODO-PAREJA.md).
 - [x] Service worker detectado: PWABuilder busca `navigator.serviceWorker.register(...)` **solo en el HTML**;
   ahora el registro va escrito en `index.html` (lo agrega `vite.config.js` al compilar)
 - [x] Manifest: `launch_handler` (recomendado), `dir` y `edge_side_panel`
+- [x] Capturas con su tamaño real (decían 1170×2532 y miden 1170×1992) y dos capturas "wide" para la compu — v0.38.2
 - [ ] `iarc_rating_id`: sale del cuestionario de clasificación de Play Console (cuando esté hecho)
 - [ ] `related_applications`: con el Package ID de Play (cuando exista el paquete). Dejar
   `prefer_related_applications: false` para que la web siga ofreciendo instalar la PWA

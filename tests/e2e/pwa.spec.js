@@ -14,6 +14,22 @@ test('el manifest es válido para instalar la app', async ({ request }) => {
     expect(s.label).toBeTruthy();
     expect((await request.get(s.src)).ok()).toBeTruthy();
   }
+  // Chrome muestra las "wide" al instalar en la compu y las "narrow" en el celular
+  expect(manifest.screenshots.map((s) => s.form_factor)).toEqual(expect.arrayContaining(['narrow', 'wide']));
+});
+
+test('cada captura del manifest mide lo que declara (si no, PWABuilder avisa y Chrome no la muestra)', async ({ page }) => {
+  await page.goto('/manifest.webmanifest');
+  const sizes = await page.evaluate(async () => {
+    const { screenshots } = await (await fetch('./manifest.webmanifest')).json();
+    return Promise.all(screenshots.map(async (s) => {
+      const img = new Image();
+      img.src = s.src;
+      await img.decode();
+      return { src: s.src, declared: s.sizes, real: `${img.naturalWidth}x${img.naturalHeight}` };
+    }));
+  });
+  for (const s of sizes) expect(s.real, s.src).toBe(s.declared);
 });
 
 test('PWABuilder encuentra el service worker y el manifest completo', async ({ request }) => {
