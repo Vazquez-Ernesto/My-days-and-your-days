@@ -122,6 +122,17 @@ for (const theme of ['light', 'dark']) {
       await audit(page, 'Calendario con embarazo');
     });
 
+    test('informe en modo embarazo', async ({ page }) => {
+      await seed(page, { plan: 'premium', settings: { theme, goal: 'pregnant', pregnancyLmp: '2026-08-01' },
+        logs: { '2026-11-10': { symptoms: ['Náuseas'], weight: 62.5 } } });
+      const app = new App(page);
+      await app.goto();
+      await app.openSettings();
+      await page.getByRole('button', { name: /Informe para tu médica\/o/ }).click();
+      await expect(page.getByRole('heading', { name: 'Síntomas durante el embarazo' })).toBeVisible();
+      await audit(page, 'Informe del embarazo');
+    });
+
     test('buscando embarazo (Hoy)', async ({ page }) => {
       await seed(page, { plan: 'premium', settings: { theme, goal: 'conceive', conceiveSince: '2026-11-01' } });
       await new App(page).goto();

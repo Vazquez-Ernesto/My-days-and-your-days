@@ -69,3 +69,33 @@ test('en el plan gratis, el informe pide Premium', async ({ page }) => {
   await expect(page.getByText('Informe para tu médica/o')).toBeVisible();
   await expect(page.getByRole('button', { name: /Informe para tu médica\/o/ })).toHaveCount(0);
 });
+
+test('en modo embarazo: edad gestacional, FPP, síntomas por trimestre y semana en cada peso (también en la planilla)', async ({ page }) => {
+  // FUM 1/8/2026; hoy 20/11/2026 = 15+6
+  await seed(page, {
+    plan: 'premium', sharing: { name: 'Ana' },
+    settings: { goal: 'pregnant', pregnancyLmp: '2026-08-01' },
+    logs: { ...logs, '2026-11-10': { symptoms: ['Náuseas'], weight: 62.5 } },
+  });
+  const app = new App(page);
+  await app.goto();
+  await app.openSettings();
+  await page.getByRole('button', { name: /Informe para tu médica\/o/ }).click();
+
+  const report = page.getByRole('article', { name: 'Informe del embarazo y del ciclo menstrual' });
+  await expect(report.getByRole('definition').first()).toHaveText('1 de agosto de 2026'); // FUM del embarazo
+  await expect(report).toContainText('15+6 semanas (15 semanas y 6 días)');
+  await expect(report).toContainText('2.º trimestre');
+  await expect(report).toContainText('8 de mayo de 2027');
+  await expect(report).not.toContainText('Próximo período estimado');
+  await expect(report.getByRole('heading', { name: 'Síntomas durante el embarazo' })).toBeVisible();
+  await expect(report.getByRole('row', { name: /Náuseas 1 — 1 —/ })).toBeVisible(); // semana 14: 2.º trimestre
+  await expect(report.getByRole('row', { name: /Cólicos 1 1 — —/ })).toBeVisible(); // 3/11 = semana 13: 1.er trimestre
+  await expect(report.getByRole('row', { name: /10\/11\/2026 14\+3 — 62,5 kg/ })).toBeVisible();
+  await expect(report).toContainText('regla de Naegele');
+
+  const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Descargar planilla (CSV)' }).click()]);
+  const csv = await readFile(await download.path(), 'utf8');
+  expect(csv.split('\n')[0]).toMatch(/"peso","semana_embarazo"$/);
+  expect(csv).toContain('"2026-11-10","no","","","Náuseas","","","62.5","14+3"');
+});

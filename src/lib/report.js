@@ -4,6 +4,8 @@
 import { groupPeriods, cycleSummary, phaseOfDay, cycleDayOf, predictCycles } from './cycle.js';
 import { cycleHistory, regularity, symptomsByPhase, moodCounts } from './stats.js';
 import { addDays, diffDays } from './dates.js';
+import { pregnancyInfo } from './pregnancy.js';
+import { hasFeature } from '../state/plans.js';
 
 const FLOW_ORDER = ['spotting', 'light', 'medium', 'heavy'];
 export const FLOW_LABEL = { spotting: 'Manchado', light: 'Leve', medium: 'Medio', heavy: 'Abundante' };
@@ -16,6 +18,37 @@ function maxFlow(logs, start, end) {
     best = Math.max(best, FLOW_ORDER.indexOf(logs[d]?.flow));
   }
   return best >= 0 ? FLOW_LABEL[FLOW_ORDER[best]] : null;
+}
+
+/** Edad gestacional en notación obstétrica ("15+6") de una fecha, o '' si es anterior a la FUM. */
+export function gestationalAge(lmp, date) {
+  const d = diffDays(date, lmp);
+  return d < 0 ? '' : `${Math.floor(d / 7)}+${d % 7}`;
+}
+
+/** Embarazo en curso (modo embarazo, Premium), o null. */
+function currentPregnancy(state, today) {
+  if (!hasFeature(state.plan, 'pregnancyModes') || state.settings?.goal !== 'pregnant') return null;
+  const info = pregnancyInfo(state.settings.pregnancyLmp, today);
+  return info && { lmp: state.settings.pregnancyLmp, ...info, ga: gestationalAge(state.settings.pregnancyLmp, today) };
+}
+
+/** Síntomas registrados desde la FUM, por trimestre (semanas 0–13, 14–27 y 28 en adelante). */
+function symptomsByTrimester(entries, lmp, top) {
+  const rows = {};
+  for (const [date, log] of entries) {
+    if (date < lmp || !log.symptoms?.length) continue;
+    const week = Math.floor(diffDays(date, lmp) / 7);
+    let t = 3;
+    if (week < 14) t = 1;
+    else if (week < 28) t = 2;
+    for (const s of log.symptoms) {
+      rows[s] ??= { symptom: s, total: 0, byTrimester: { 1: 0, 2: 0, 3: 0 } };
+      rows[s].total++;
+      rows[s].byTrimester[t]++;
+    }
+  }
+  return Object.values(rows).sort((a, b) => b.total - a.total || a.symptom.localeCompare(b.symptom)).slice(0, top);
 }
 
 /**
@@ -33,6 +66,10 @@ export function buildReport(state, today, { months = 6, includeNotes = false, in
   const inRange = Object.entries(logs).filter(([d]) => d >= from && d <= today).sort(([a], [b]) => a.localeCompare(b));
   const predictions = summary ? predictCycles(periods, state.settings, today, 1) : [];
   const phaseOf = (d) => phaseOfDay(cycleDayOf(d, periods, predictions), summary?.cycleLength ?? 28, summary?.periodLength ?? 5);
+  // En modo embarazo: lo anterior a la FUM se analiza por fase del ciclo y lo posterior, por trimestre
+  const pregnancy = currentPregnancy(state, today);
+  const cycleLogs = pregnancy ? Object.fromEntries(Object.entries(logs).filter(([d]) => d < pregnancy.lmp)) : logs;
+  const withGa = (rows) => (pregnancy ? rows.map((x) => ({ ...x, ga: gestationalAge(pregnancy.lmp, x.date) })) : rows);
 
   // Ciclos del período elegido (el último puede estar en curso)
   const cycles = periods
@@ -44,6 +81,7 @@ export function buildReport(state, today, { months = 6, includeNotes = false, in
       flow: maxFlow(logs, p.start, p.end),
     }))
     .filter((c) => c.start >= from);
+  const pregnancyCycle = (c) => Boolean(pregnancy) && c.length === null && c.start === pregnancy.lmp;
 
   // Píldora: días con la píldora marcada sobre los días con registro desde la primera toma
   const pillDays = inRange.filter(([, l]) => l.pill).map(([d]) => d);
@@ -51,15 +89,19 @@ export function buildReport(state, today, { months = 6, includeNotes = false, in
     ? { taken: pillDays.length, days: diffDays(today, pillDays[0]) + 1 }
     : null;
 
-  const temps = inRange.filter(([, l]) => l.temp).map(([d, l]) => ({ date: d, value: l.temp }));
-  const weights = inRange.filter(([, l]) => l.weight).map(([d, l]) => ({ date: d, value: l.weight }));
+  const temps = withGa(inRange.filter(([, l]) => l.temp).map(([d, l]) => ({ date: d, value: l.temp })));
+  const weights = withGa(inRange.filter(([, l]) => l.weight).map(([d, l]) => ({ date: d, value: l.weight })));
 
   return {
     generatedOn: today,
     from,
     months,
     name: state.sharing?.name?.trim() || '',
-    lastPeriodStart: periods.at(-1)?.start ?? null, // FUM: fecha de última menstruación
+    lastPeriodStart: pregnancy?.lmp ?? periods.at(-1)?.start ?? null, // FUM: fecha de última menstruación
+    pregnancy: pregnancy && {
+      lmp: pregnancy.lmp, dueDate: pregnancy.dueDate, ga: pregnancy.ga, week: pregnancy.week, weekDay: pregnancy.weekDay,
+      trimester: pregnancy.trimester,
+    },
     summary: summary && {
       cycleLength: summary.cycleLength,
       periodLength: summary.periodLength,
@@ -67,8 +109,9 @@ export function buildReport(state, today, { months = 6, includeNotes = false, in
       daysLate: summary.phase === 'late' ? -summary.daysUntilNext : 0,
     },
     regularity: regularity(history),
-    cycles,
-    symptoms: symptomsByPhase(logs, phaseOf, { from, top: 8 }),
+    cycles: pregnancy ? cycles.map((c) => (pregnancyCycle(c) ? { ...c, pregnancy: true } : c)) : cycles,
+    symptoms: symptomsByPhase(cycleLogs, phaseOf, { from, top: 8 }),
+    pregnancySymptoms: pregnancy ? symptomsByTrimester(inRange, pregnancy.lmp, 8) : null,
     moods: moodCounts(Object.fromEntries(inRange)).map(([id, n]) => ({ label: MOOD_LABEL[id] ?? id, count: n })),
     pill,
     temps,
@@ -88,12 +131,14 @@ export function reportCsv(state, today, opts = {}) {
   const dates = [...new Set([...state.periodDays, ...Object.keys(logs)])].filter((d) => d >= r.from && d <= today).sort((a, b) => a.localeCompare(b));
   const esc = (v) => `"${String(v ?? '').replaceAll('"', '""')}"`;
   const header = ['fecha', 'periodo', 'flujo', 'animo', 'sintomas', 'pildora', 'temperatura', 'peso'];
+  if (r.pregnancy) header.push('semana_embarazo');
   if (opts.includeSex) header.push('relaciones');
   if (opts.includeNotes) header.push('notas');
   const rows = dates.map((d) => {
     const l = logs[d] ?? {};
     const row = [d, state.periodDays.includes(d) ? 'si' : 'no', FLOW_LABEL[l.flow] ?? '', MOOD_LABEL[l.mood] ?? '',
       (l.symptoms ?? []).join('; '), l.pill ? 'si' : '', l.temp ?? '', l.weight ?? ''];
+    if (r.pregnancy) row.push(gestationalAge(r.pregnancy.lmp, d));
     if (opts.includeSex) row.push({ protected: 'con proteccion', unprotected: 'sin proteccion' }[l.sex] ?? '');
     if (opts.includeNotes) row.push(l.note ?? '');
     return row;
