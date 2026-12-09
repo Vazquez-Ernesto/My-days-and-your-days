@@ -44,6 +44,9 @@ const partnerState = (theme) => ({
   settings: { theme },
 });
 
+// Escritorio (capturas "wide" del manifest: Chrome las muestra al instalar en la compu)
+const DESKTOP = { viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1 };
+
 // Google Play: 1080×1920 (9:16; rechaza capturas más alargadas que 2:1)
 const PLAY_PHONE = { viewport: { width: 360, height: 640 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true };
 
@@ -72,6 +75,10 @@ await Promise.all(['light', 'dark'].flatMap((theme) => [
   shot(browser, 'calendario', herState(theme), theme, openCalendar),
   shot(browser, 'pareja', partnerState(theme), theme),
 ]));
+await Promise.all([
+  shot(browser, 'escritorio-hoy', herState('light'), 'light', null, { device: DESKTOP }),
+  shot(browser, 'escritorio-calendario', herState('dark'), 'dark', openCalendar, { device: DESKTOP }),
+]);
 const openStats = async (p) => {
   await p.getByRole('navigation').getByRole('button', { name: 'Yo' }).click();
   await p.getByRole('button', { name: /Estadísticas/ }).click();
