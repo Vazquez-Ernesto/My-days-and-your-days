@@ -99,6 +99,24 @@ for (const theme of ['light', 'dark']) {
       await audit(page, 'Planes');
     });
 
+    test('modo embarazo (Hoy) y tu objetivo (Ajustes)', async ({ page }) => {
+      await seed(page, { plan: 'premium', settings: { theme, goal: 'pregnant', pregnancyLmp: '2026-08-01' } });
+      const app = new App(page);
+      await app.goto();
+      await expect(page.getByRole('progressbar', { name: 'Avance del embarazo' })).toBeVisible();
+      await audit(page, 'Modo embarazo');
+      await app.openSettings();
+      await expect(page.getByLabel('Primer día de tu última menstruación')).toBeVisible();
+      await audit(page, 'Tu objetivo');
+    });
+
+    test('buscando embarazo (Hoy)', async ({ page }) => {
+      await seed(page, { plan: 'premium', settings: { theme, goal: 'conceive', conceiveSince: '2026-11-01' } });
+      await new App(page).goto();
+      await expect(page.locator('.conceive-card')).toBeVisible();
+      await audit(page, 'Buscando embarazo');
+    });
+
     test('planes en la app de Google Play (precios de Google)', async ({ page }) => {
       const json = (body) => ({ status: 200, contentType: 'application/json', body: JSON.stringify(body) });
       await page.route('http://localhost:8080/api/billing/prices', (r) => r.fulfill(json({ enabled: false, trialDays: 7,
