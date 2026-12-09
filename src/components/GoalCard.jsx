@@ -15,6 +15,7 @@ export default function GoalCard({ onUpgrade }) {
   const lmp = settings.pregnancyLmp;
   const [draftError, setDraftError] = useState(null);
   const id = useId();
+  const badge = premium ? null : <PremiumBadge />;
 
   const choose = (next) => {
     if (next !== 'cycle' && !premium) return onUpgrade();
@@ -41,15 +42,18 @@ export default function GoalCard({ onUpgrade }) {
     <div className="card goal-card">
       <fieldset className="periods">
         <legend><h3>Tu objetivo</h3></legend>
-        {Object.entries(GOALS).map(([key, g]) => (
-          <label className="period" key={key}>
-            <input type="radio" name="goal" value={key} checked={goal === key} onChange={() => choose(key)} />
-            <span className="period__body">
-              <strong>{g.label}{key !== 'cycle' && !premium && <> <PremiumBadge /></>}</strong>
-              <small className="muted">{g.help}</small>
-            </span>
-          </label>
-        ))}
+        <label className="period">
+          <input type="radio" name="goal" value="cycle" checked={goal === 'cycle'} onChange={() => choose('cycle')} />
+          <span className="period__body"><strong>Llevar mi ciclo</strong><small className="muted">{GOALS.cycle.help}</small></span>
+        </label>
+        <label className="period">
+          <input type="radio" name="goal" value="conceive" checked={goal === 'conceive'} onChange={() => choose('conceive')} />
+          <span className="period__body"><strong>Buscando embarazo {badge}</strong><small className="muted">{GOALS.conceive.help}</small></span>
+        </label>
+        <label className="period">
+          <input type="radio" name="goal" value="pregnant" checked={goal === 'pregnant'} onChange={() => choose('pregnant')} />
+          <span className="period__body"><strong>Estoy embarazada {badge}</strong><small className="muted">{GOALS.pregnant.help}</small></span>
+        </label>
       </fieldset>
 
       {goal === 'pregnant' && (

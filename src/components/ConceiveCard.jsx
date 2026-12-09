@@ -18,7 +18,7 @@ export default function ConceiveCard({ fertile }) {
     <div className="card stack conceive-card">
       <div className="row row--between">
         <h2 className="card__title">Buscando embarazo</h2>
-        {cycles && <span className="chance-pill chance-pill--media">Ciclo {cycles}</span>}
+        {cycles > 0 && <span className="chance-pill chance-pill--media">Ciclo {cycles}</span>}
       </div>
       <p><strong>{best}</strong></p>
       <p className="muted small">Tener relaciones cada uno o dos días durante la ventana fértil aumenta las chances. El día de la ovulación es una estimación.</p>

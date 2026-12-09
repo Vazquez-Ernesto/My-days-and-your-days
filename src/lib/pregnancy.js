@@ -78,7 +78,7 @@ export const PREGNANCY_WARNING = 'Ante sangrado, dolor fuerte, fiebre o si notá
 export function cyclesTrying(periods, since) {
   if (!since) return null;
   const started = periods.filter((p) => p.start >= since).length;
-  const current = periods.findLast((p) => p.start < since) ? 1 : 0;
+  const current = periods.some((p) => p.start < since) ? 1 : 0;
   return Math.max(1, started + current);
 }
 

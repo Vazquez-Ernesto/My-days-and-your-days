@@ -42,6 +42,7 @@ export default function PregnancyHome({ onSettings, onLog, onWithdraw, syncError
   const baby = babySize(info.week);
   const percent = Math.round(info.progress * 100);
   const label = `${weeksText(info)} de embarazo`;
+  const extraDays = info.weekDay ? `y ${info.weekDay} ${info.weekDay === 1 ? 'día' : 'días'}` : 'recién cumplida';
 
   return (
     <section className="screen">
@@ -61,7 +62,7 @@ export default function PregnancyHome({ onSettings, onLog, onWithdraw, syncError
           <div className="preg-ring__center" aria-hidden="true">
             <span className="phase-chip phase-chip--pregnant">{TRIMESTER[info.trimester]}</span>
             <span className="ring__big">Semana {info.week}</span>
-            <span className="ring__small">{info.weekDay ? `y ${info.weekDay} ${info.weekDay === 1 ? 'día' : 'días'}` : 'recién cumplida'}</span>
+            <span className="ring__small">{extraDays}</span>
           </div>
         </div>
         <div className="hero__actions">
