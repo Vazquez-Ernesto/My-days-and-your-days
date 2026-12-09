@@ -1013,3 +1013,7 @@ progress.preg-ring__bar::-moz-progress-bar { background: none; }
 .goal-card .periods legend h3 { margin: 0; }
 .goal-card__dates { margin-top: 14px; }
 .conceive-card p { margin: 0; }
+/* radios con título y ayuda sin envoltorios (el texto queda cerca del <label>) */
+.period--grid { display: grid; grid-template-columns: auto 1fr; column-gap: 12px; row-gap: 2px; align-items: start; }
+.period--grid input { grid-row: span 2; }
+.period--grid strong { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }

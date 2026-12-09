@@ -42,17 +42,20 @@ export default function GoalCard({ onUpgrade }) {
     <div className="card goal-card">
       <fieldset className="periods">
         <legend><h3>Tu objetivo</h3></legend>
-        <label className="period">
+        <label className="period period--grid">
           <input type="radio" name="goal" value="cycle" checked={goal === 'cycle'} onChange={() => choose('cycle')} />
-          <span className="period__body"><strong>Llevar mi ciclo</strong><small className="muted">{GOALS.cycle.help}</small></span>
+          <strong>Llevar mi ciclo</strong>
+          <small className="muted">{GOALS.cycle.help}</small>
         </label>
-        <label className="period">
+        <label className="period period--grid">
           <input type="radio" name="goal" value="conceive" checked={goal === 'conceive'} onChange={() => choose('conceive')} />
-          <span className="period__body"><strong>Buscando embarazo {badge}</strong><small className="muted">{GOALS.conceive.help}</small></span>
+          <strong>Buscando embarazo {badge}</strong>
+          <small className="muted">{GOALS.conceive.help}</small>
         </label>
-        <label className="period">
+        <label className="period period--grid">
           <input type="radio" name="goal" value="pregnant" checked={goal === 'pregnant'} onChange={() => choose('pregnant')} />
-          <span className="period__body"><strong>Estoy embarazada {badge}</strong><small className="muted">{GOALS.pregnant.help}</small></span>
+          <strong>Estoy embarazada {badge}</strong>
+          <small className="muted">{GOALS.pregnant.help}</small>
         </label>
       </fieldset>
 

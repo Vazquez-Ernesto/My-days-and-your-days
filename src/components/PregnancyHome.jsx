@@ -42,7 +42,9 @@ export default function PregnancyHome({ onSettings, onLog, onWithdraw, syncError
   const baby = babySize(info.week);
   const percent = Math.round(info.progress * 100);
   const label = `${weeksText(info)} de embarazo`;
-  const extraDays = info.weekDay ? `y ${info.weekDay} ${info.weekDay === 1 ? 'día' : 'días'}` : 'recién cumplida';
+  let extraDays = 'recién cumplida';
+  if (info.weekDay === 1) extraDays = 'y 1 día';
+  else if (info.weekDay > 1) extraDays = `y ${info.weekDay} días`;
 
   return (
     <section className="screen">
