@@ -16,6 +16,20 @@ test('el manifest es válido para instalar la app', async ({ request }) => {
   }
 });
 
+test('PWABuilder encuentra el service worker y el manifest completo', async ({ request }) => {
+  // PWABuilder busca el registro SOLO en el HTML, con esta misma expresión (ServiceWorkerDetector.cs)
+  const html = await (await request.get('/')).text();
+  const found = html.match(/navigator\.serviceWorker\.register\(\s*(['"])(.*?)\1/);
+  expect(found?.[2]).toBe('./sw.js');
+  const sw = await (await request.get(found[2])).text();
+  for (const event of ['install', 'fetch', 'push']) expect(sw).toContain(`addEventListener('${event}'`);
+  // campos "recomendados" y "opcionales" que puntúa PWABuilder
+  const manifest = await (await request.get('/manifest.webmanifest')).json();
+  expect(manifest).toMatchObject({ id: './', dir: 'ltr', lang: 'es', launch_handler: { client_mode: expect.any(Array) } });
+  expect(manifest.icons.some((i) => !i.purpose || i.purpose === 'any')).toBeTruthy();
+  expect(manifest.icons.some((i) => i.purpose === 'any maskable')).toBeFalsy();
+});
+
 test('funciona sin internet después de la primera visita', async ({ page, context }) => {
   await freezeDate(page);
   await seed(page);

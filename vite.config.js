@@ -20,10 +20,18 @@ function pwaAssets() {
     },
     transformIndexHtml: {
       order: 'post',
-      handler(html, ctx) {
+      handler(_html, ctx) {
+        // Registro del service worker escrito EN el HTML (no dentro del JS compilado): PWABuilder lo busca
+        // leyendo solo el HTML; si no lo encuentra, dice "no hay service worker" aunque la app lo tenga.
+        // Se registra después de 'load' para no competir con la primera carga (solo al compilar: en desarrollo no hay).
+        const tags = [{
+          tag: 'script',
+          children: "if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));",
+          injectTo: 'body',
+        }];
         const font = Object.keys(ctx.bundle ?? {}).find((f) => /nunito-latin-wght-normal.*\.woff2$/.test(f));
-        if (!font) return html;
-        return [{ tag: 'link', attrs: { rel: 'preload', href: `./${font}`, as: 'font', type: 'font/woff2', crossorigin: '' }, injectTo: 'head' }];
+        if (font) tags.push({ tag: 'link', attrs: { rel: 'preload', href: `./${font}`, as: 'font', type: 'font/woff2', crossorigin: '' }, injectTo: 'head' });
+        return tags;
       },
     },
     closeBundle() {

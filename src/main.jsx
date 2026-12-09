@@ -13,7 +13,4 @@ ReactDOM.createRoot(document.getElementById('root')).render(
   </React.StrictMode>,
 );
 
-// Registramos el service worker solo en producción (en desarrollo la caché molesta).
-if (import.meta.env.PROD && 'serviceWorker' in navigator) {
-  window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
-}
+// El service worker se registra desde index.html (lo agrega vite.config.js al compilar).

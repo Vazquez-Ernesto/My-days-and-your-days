@@ -3,6 +3,7 @@
   "short_name": "My Days",
   "description": "Seguí tu ciclo menstrual sin cuenta y sin que tus datos salgan del teléfono. Modo pareja cifrado de punta a punta.",
   "lang": "es",
+  "dir": "ltr",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
@@ -37,6 +38,12 @@
     }
   ],
   "id": "./",
+  "launch_handler": {
+    "client_mode": [
+      "navigate-existing",
+      "auto"
+    ]
+  },
   "shortcuts": [
     {
       "name": "Registrar hoy",
@@ -88,5 +95,8 @@
       "label": "Modo pareja, en el tema noche"
     }
   ],
-  "prefer_related_applications": false
+  "prefer_related_applications": false,
+  "edge_side_panel": {
+    "preferred_width": 420
+  }
 }
