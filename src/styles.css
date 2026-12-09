@@ -715,9 +715,8 @@ h1, h2, .card__title { font-weight: 800; }
 .widgets > :only-child { grid-column: 1 / -1; }
 
 .chance-pill { font-size: 0.72rem; font-weight: 800; padding: 4px 10px; border-radius: 999px; background: var(--surface-2); color: var(--muted); white-space: nowrap; }
-.chance-pill--media { color: var(--fertile); background: color-mix(in oklab, var(--fertile) 18%, transparent); }
+.chance-pill--media { color: var(--fertile-ink); background: color-mix(in oklab, var(--fertile) 18%, transparent); }
 .chance-pill--alta { color: var(--fertile-ink); background: color-mix(in oklab, var(--ovulation) 18%, transparent); }
-[data-theme='light'] .chance-pill--media { color: #8b5fc7; }
 
 /* promo de Premium */
 .promo { position: relative; display: flex; align-items: center; gap: 12px; padding: 16px; border-radius: 20px; text-align: left; width: 100%;
@@ -989,3 +988,28 @@ h1, h2, .card__title { font-weight: 800; }
 /* Ajustes → estadísticas anónimas: texto a la izquierda, interruptor a la derecha */
 .usage-toggle { display: flex; gap: 12px; align-items: flex-start; margin-top: 14px; }
 .usage-toggle p { margin: 4px 0 0; }
+
+/* ---------- Modo embarazo (guía `progress-ring`: <progress> real pintado con conic-gradient) ---------- */
+@property --value { syntax: '<number>'; inherits: true; initial-value: 0; }
+.preg-ring { position: relative; display: grid; place-items: center; width: min(260px, 76vw); aspect-ratio: 1; margin: 0 auto; }
+progress.preg-ring__bar {
+  appearance: none; width: 100%; height: 100%; border: 0; border-radius: 50%; color: var(--primary);
+  background: conic-gradient(var(--primary) calc(var(--value) * 1%), var(--ring-empty) 0);
+  mask: radial-gradient(farthest-side, transparent calc(100% - 22px), #000 calc(100% - 21px));
+  transition: --value 0s ease-in-out;
+}
+@media (prefers-reduced-motion: no-preference) { progress.preg-ring__bar { transition-duration: 0.6s; } }
+@media (forced-colors: active) {
+  progress.preg-ring__bar { forced-color-adjust: none; background: conic-gradient(CanvasText calc(var(--value) * 1%), Canvas 0); }
+}
+progress.preg-ring__bar::-webkit-progress-bar, progress.preg-ring__bar::-webkit-progress-value { background: none; }
+progress.preg-ring__bar::-moz-progress-bar { background: none; }
+.preg-ring__center { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+.preg-ring__center .ring__big { font-size: 2.4rem; }
+.phase-chip--pregnant { background: color-mix(in oklab, var(--period) 18%, transparent); color: var(--primary-ink); }
+.baby-card { display: flex; align-items: center; gap: 14px; }
+.baby-card p { margin: 0; }
+.baby-card__emoji { font-size: 2.4rem; line-height: 1; }
+.goal-card .periods legend h3 { margin: 0; }
+.goal-card__dates { margin-top: 14px; }
+.conceive-card p { margin: 0; }

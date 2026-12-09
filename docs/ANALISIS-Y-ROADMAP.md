@@ -109,7 +109,8 @@ Diseño completo en [`MODO-PAREJA.md`](MODO-PAREJA.md).
 - [ ] Mail de contacto y, si se puede, dominio propio
 - [ ] ASO en español
 - [ ] Conversión Gratis → Premium medida con las métricas (objetivo inicial 2–4%) — las métricas anónimas ya están (v0.34, `/api/admin/metrics` → `funnel`)
-- [ ] Modo embarazo y modo "buscando embarazo" (contenido Premium)
+- [x] Modo embarazo y modo "buscando embarazo" (contenido Premium) — v0.36, en Ajustes → Tu objetivo
+- [ ] Compartir el embarazo con la pareja (opcional, cifrado) y semanas en el informe para la médica/o
 
 ## 4. Aviso importante
 Las predicciones son estimaciones estadísticas. La app debe decir claramente que

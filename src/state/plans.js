@@ -30,6 +30,7 @@ export const PLANS = {
       'Vista anual del calendario',
       'Informe para tu médica/o (PDF y planilla)',
       'Bloqueo con PIN',
+      'Modo buscando embarazo y modo embarazo',
     ],
   },
 };
@@ -45,6 +46,7 @@ export const COMPARE = [
   ['Vista anual del calendario', false, true],
   ['Informe para tu médica/o (PDF)', false, true],
   ['Bloqueo con PIN', false, true],
+  ['Modo buscando embarazo y modo embarazo', false, true],
 ];
 
 export const FEATURES = {
@@ -55,6 +57,7 @@ export const FEATURES = {
   yearView: 'premium',
   export: 'premium',
   pinLock: 'premium',
+  pregnancyModes: 'premium', // buscando embarazo y embarazo (src/lib/pregnancy.js)
   partnerMode: 'free', // decisión de producto: gratis mientras crecemos
 };
 

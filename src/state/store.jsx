@@ -25,7 +25,8 @@ const initialState = {
   periodDays: [], // ['2026-11-01', ...]
   logs: {}, // { '2026-11-01': { ...EMPTY_LOG } }
   settings: { cycleLength: 28, periodLength: 5, theme: 'system', pin: null, reminders: DEFAULT_REMINDERS,
-    usageStats: true }, // métricas anónimas de uso (src/lib/usage.js); se apagan en Ajustes
+    usageStats: true, // métricas anónimas de uso (src/lib/usage.js); se apagan en Ajustes
+    goal: 'cycle', pregnancyLmp: null, conceiveSince: null }, // objetivo (src/lib/pregnancy.js; Premium)
   plan: 'free', // 'free' | 'premium'. Con pagos habilitados lo decide el servidor (que le pregunta a Mercado Pago)
   billing: null, // { status, period, nextPaymentAt, amountArs } de la suscripción, o null
   notified: [], // ids de recordatorios ya enviados como notificación
@@ -101,15 +102,18 @@ export function StoreProvider({ children }) {
     const avg = averages(periods, state.settings);
     const count = Math.max(1, Math.round((months * 30.4) / avg.cycleLength));
     const summary = cycleSummary(periods, state.settings, today);
+    // modo embarazo/buscando (Premium): si vence Premium, la app vuelve a mostrar el ciclo
+    const goal = hasFeature(state.plan, 'pregnancyModes') ? state.settings.goal : 'cycle';
     return {
       today,
       periods,
       averages: avg,
       predictions: predictCycles(periods, state.settings, today, count),
       summary,
+      goal,
       reminders: state.role === 'partner'
         ? partnerReminders(state.partner.snapshot, state.partner.prefs, today, state.partner.seenMomentAt)
-        : [...dueReminders(summary, state.settings.reminders, today, {
+        : [...dueReminders(goal === 'pregnant' ? null : summary, state.settings.reminders, today, { // embarazada: sin avisos del ciclo
           pillTaken: Boolean(state.logs[today]?.pill), lastActivity: lastActivity(state.periodDays, state.logs, today),
         }),
           ...replyReminders(state.sharing), ...dayNoteReminders(state.sharing, today)],

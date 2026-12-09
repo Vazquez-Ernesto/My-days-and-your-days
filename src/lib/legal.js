@@ -48,7 +48,8 @@ export const LEGAL_SECTIONS = [
   {
     id: 'datos', title: 'Qué datos guarda la app',
     blocks: [
-      'Tus períodos, registros diarios (flujo, síntomas, ánimo, relaciones, peso, temperatura, píldora), notas y ajustes se guardan '
+      'Tus períodos, registros diarios (flujo, síntomas, ánimo, relaciones, peso, temperatura, píldora), notas, ajustes y, si usás el modo embarazo, '
+        + 'la fecha de tu última menstruación o del parto se guardan '
         + '**solo en este teléfono**. No salen de él salvo que vos lo decidas (modo pareja o copia de seguridad).',
       'No usamos herramientas de analítica de terceros, rastreadores ni publicidad.',
       '**Estadísticas anónimas**: para saber si la app crece, el teléfono le avisa al servidor, sin ningún identificador, '

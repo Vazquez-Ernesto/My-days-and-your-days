@@ -8,6 +8,8 @@ import QuizCard from '../components/QuizCard.jsx';
 import Header from '../components/Header.jsx';
 import Icon from '../components/Icons.jsx';
 import { PremiumPromo } from '../components/Premium.jsx';
+import PregnancyHome from '../components/PregnancyHome.jsx';
+import ConceiveCard from '../components/ConceiveCard.jsx';
 import { API_URL } from '../lib/config.js';
 import Mascot, { PHASE_MOOD } from '../components/Mascot.jsx';
 import { PHASES, startPeriod, endPeriod, pregnancyChance, nextFertileWindow } from '../lib/cycle.js';
@@ -60,7 +62,9 @@ function ringText(summary) {
 }
 
 export default function Home({ onUpgrade, onSettings, onQuiz, onLog, onWithdraw, syncError }) {
-  const { state, summary, predictions, periods, today, averages, setPeriodDays } = useStore();
+  const { state, summary, predictions, periods, today, averages, setPeriodDays, goal } = useStore();
+
+  if (goal === 'pregnant') return <PregnancyHome onSettings={onSettings} onLog={onLog} onWithdraw={onWithdraw} syncError={syncError} />;
 
   const periodStarted = () => setPeriodDays(startPeriod(state.periodDays, today, averages.periodLength));
   const periodEnded = () => setPeriodDays(endPeriod(state.periodDays, today));
@@ -132,6 +136,8 @@ export default function Home({ onUpgrade, onSettings, onQuiz, onLog, onWithdraw,
           </div>
         )}
       </div>
+
+      {goal === 'conceive' && <ConceiveCard fertile={fertile} />}
 
       <QuizCard onOpen={onQuiz} />
 

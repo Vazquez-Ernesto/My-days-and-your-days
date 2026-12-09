@@ -15,6 +15,7 @@ import { PLANS } from '../state/plans.js';
 import { useInstallPrompt, isStandalone, isIOS } from '../lib/install.js';
 import DeleteAll from '../components/DeleteAll.jsx';
 import UsageToggle from '../components/UsageToggle.jsx';
+import GoalCard from '../components/GoalCard.jsx';
 
 function InstallCard() {
   const { available, install } = useInstallPrompt();
@@ -67,6 +68,8 @@ export default function Settings({ onUpgrade, onBack, onInvite, onPreview, onWit
       </div>
 
       <ProfileCard />
+
+      <GoalCard onUpgrade={onUpgrade} />
 
       <PartnerShareCard onInvite={onInvite} onPreview={onPreview} />
 
