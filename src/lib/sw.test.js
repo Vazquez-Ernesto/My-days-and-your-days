@@ -168,15 +168,24 @@ describe('service worker: bandeja de salida (Background Sync)', () => {
     const sent = [];
     const { idb, fire } = loadWithOutbox(async (url, init) => { sent.push(init.body); return { status: 201 }; });
     await queue(idb, msg('uno'), msg('dos'));
-    await Promise.all([fire('message', { data: { type: 'flush-outbox' } }), fire('sync', { tag: 'mydays-outbox' })]);
+    await Promise.all([fire('message', { origin: 'https://app', data: { type: 'flush-outbox' } }), fire('sync', { tag: 'mydays-outbox' })]);
     expect(sent).toEqual(['uno', 'dos']);
+  });
+
+  it('solo acepta el pedido de envío desde páginas de My Days (mismo origen)', async () => {
+    const { idb, fire } = loadWithOutbox(async () => ({ status: 201 }));
+    await queue(idb, msg('uno'));
+    expect(await fire('message', { origin: 'https://otro-sitio.example', data: { type: 'flush-outbox' } })).toBeUndefined();
+    expect(await pendingCount(idb)).toBe(1);
+    await fire('message', { origin: 'https://app', data: { type: 'flush-outbox' } });
+    expect(await pendingCount(idb)).toBe(0);
   });
 
   it('ignora otros tags y otros mensajes', async () => {
     const { idb, fire } = loadWithOutbox(async () => ({ status: 201 }));
     await queue(idb, msg('uno'));
     expect(await fire('sync', { tag: 'otra-cosa' })).toBeUndefined();
-    expect(await fire('message', { data: { type: 'hola' } })).toBeUndefined();
+    expect(await fire('message', { origin: 'https://app', data: { type: 'hola' } })).toBeUndefined();
     expect(await pendingCount(idb)).toBe(1);
   });
 });

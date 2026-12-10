@@ -181,16 +181,22 @@ function removeRequest(db, key) {
 // Vale la pena reintentar: sin conexión, servidor caído o "probá más tarde"
 const retryLater = (status) => status >= 500 || status === 408 || status === 429;
 
+/** Manda el pedido más viejo y sigue con el próximo: de a uno, para respetar el orden. */
+async function sendNext(db) {
+  const next = await oldestRequest(db);
+  if (!next) return;
+  const { url, method, headers, body } = next.value;
+  // guía deprioritize-background-fetches: es trabajo de fondo, no compite con lo que la persona está mirando
+  const res = await fetch(url, { method, headers, body, priority: 'low' }); // sin internet: tira error y se reintenta
+  if (retryLater(res.status)) throw new Error(`outbox: ${res.status}`);
+  await removeRequest(db, next.key); // enviado, o rechazado para siempre (ej. el vínculo ya no existe)
+  await sendNext(db);
+}
+
 async function sendOutbox() {
   const db = await openOutbox();
   try {
-    for (let next = await oldestRequest(db); next; next = await oldestRequest(db)) {
-      const { url, method, headers, body } = next.value;
-      // guía deprioritize-background-fetches: es trabajo de fondo, no compite con lo que la persona está mirando
-      const res = await fetch(url, { method, headers, body, priority: 'low' }); // sin internet: tira error y se reintenta
-      if (retryLater(res.status)) throw new Error(`outbox: ${res.status}`);
-      await removeRequest(db, next.key); // enviado, o rechazado para siempre (ej. el vínculo ya no existe)
-    }
+    await sendNext(db);
   } finally {
     db.close();
   }
@@ -210,5 +216,6 @@ self.addEventListener('sync', (event) => {
 
 // Navegadores sin Background Sync (iPhone, Firefox): la app pide el envío cuando sincroniza
 self.addEventListener('message', (event) => {
+  if (event.origin !== self.location.origin) return; // solo las páginas de My Days
   if (event.data?.type === 'flush-outbox') event.waitUntil(flushOutbox().catch(() => {}));
 });
