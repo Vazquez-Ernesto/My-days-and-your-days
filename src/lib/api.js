@@ -1,5 +1,6 @@
 // Cliente de la API del servidor. Cada función es una llamada HTTP.
 import { API_URL } from './config.js';
+import { outbox as defaultOutbox } from './outbox.js';
 
 export class ApiError extends Error {
   constructor(status, code, detail) {
@@ -33,20 +34,42 @@ export const ERROR_TEXT = {
 };
 export const errorText = (e) => ERROR_TEXT[e?.code] ?? e?.message ?? 'Algo salió mal. Intentá de nuevo.';
 
-export function createApi(baseUrl = API_URL, fetchImpl = (...args) => fetch(...args)) {
-  async function request(path, { method = 'GET', token, body } = {}) {
+/**
+ * @param outbox bandeja de salida (src/lib/outbox.js) para lo que se comparte con la pareja: sin internet,
+ *   el pedido (ya cifrado) queda guardado y lo manda el service worker cuando vuelve la conexión.
+ *   `null` = sin bandeja (los tests de la API y el desarrollo).
+ */
+export function createApi(baseUrl = API_URL, fetchImpl = (...args) => fetch(...args), outbox = null) {
+  /** Deja el pedido en la bandeja. Devuelve true si quedó guardado. */
+  async function queue(req) {
+    try {
+      if (!outbox?.available()) return false;
+      await outbox.enqueue(req);
+      void outbox.flush();
+      return true;
+    } catch {
+      return false; // sin IndexedDB (modo privado, etc.): seguimos como antes
+    }
+  }
+
+  async function request(path, { method = 'GET', token, body, queueable = false } = {}) {
     if (!baseUrl) throw new ApiError(0, 'NO_SERVER', ERROR_TEXT.NO_SERVER);
+    const req = {
+      url: `${baseUrl}${path}`,
+      method,
+      headers: {
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        ...(body ? { 'Content-Type': 'application/json' } : {}),
+      },
+      body: body ? JSON.stringify(body) : undefined,
+    };
+    // Si ya hay cosas esperando, esto va detrás (si no, algo nuevo podría llegar antes que algo viejo)
+    if (queueable && await waiting() && await queue(req)) return null;
     let res;
     try {
-      res = await fetchImpl(`${baseUrl}${path}`, {
-        method,
-        headers: {
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
-          ...(body ? { 'Content-Type': 'application/json' } : {}),
-        },
-        body: body ? JSON.stringify(body) : undefined,
-      });
+      res = await fetchImpl(req.url, { method: req.method, headers: req.headers, body: req.body });
     } catch {
+      if (queueable && await queue(req)) return null; // sin internet: sale solo cuando vuelva
       throw new ApiError(0, 'NETWORK', ERROR_TEXT.NETWORK);
     }
     if (res.status === 204) return null;
@@ -57,17 +80,39 @@ export function createApi(baseUrl = API_URL, fetchImpl = (...args) => fetch(...a
     return data;
   }
 
+  async function waiting() {
+    try {
+      return Boolean(outbox?.available()) && (await outbox.count()) > 0;
+    } catch {
+      return false;
+    }
+  }
+
   return {
+    /** Pide que salga lo que espera en la bandeja (si hay bandeja). */
+    flushQueued: () => {
+      try {
+        if (outbox?.available()) void outbox.flush();
+      } catch { /* sin service worker */ }
+    },
+    /** Cuántos envíos a la pareja esperan conexión en la bandeja. */
+    queuedCount: async () => {
+      try {
+        return outbox?.available() ? await outbox.count() : 0;
+      } catch {
+        return 0;
+      }
+    },
     registerDevice: () => request('/api/devices', { method: 'POST' }),
     deleteEverything: (token) => request('/api/devices/me', { method: 'DELETE', token }),
     createInvite: (token) => request('/api/pairs', { method: 'POST', token }),
     join: (token, code) => request('/api/pairs/join', { method: 'POST', token, body: { code } }),
     myPair: (token) => request('/api/pairs/me', { token }),
     unlink: (token, pairId) => request(`/api/pairs/${pairId}`, { method: 'DELETE', token }),
-    putSnapshot: (token, pairId, payload) => request(`/api/pairs/${pairId}/snapshot`, { method: 'PUT', token, body: payload }),
+    putSnapshot: (token, pairId, payload) => request(`/api/pairs/${pairId}/snapshot`, { method: 'PUT', token, body: payload, queueable: true }),
     getSnapshot: (token, pairId) => request(`/api/pairs/${pairId}/snapshot`, { token }),
-    postMessage: (token, pairId, payload) => request(`/api/pairs/${pairId}/messages`, { method: 'POST', token, body: payload }),
-    putProfile: (token, pairId, payload) => request(`/api/pairs/${pairId}/profile`, { method: 'PUT', token, body: payload }),
+    postMessage: (token, pairId, payload) => request(`/api/pairs/${pairId}/messages`, { method: 'POST', token, body: payload, queueable: true }),
+    putProfile: (token, pairId, payload) => request(`/api/pairs/${pairId}/profile`, { method: 'PUT', token, body: payload, queueable: true }),
     getProfiles: (token, pairId, since) =>
       request(`/api/pairs/${pairId}/profiles${since ? `?since=${encodeURIComponent(since)}` : ''}`, { token }),
     getPushKey: () => request('/api/push/public-key'),
@@ -88,4 +133,4 @@ export function createApi(baseUrl = API_URL, fetchImpl = (...args) => fetch(...a
   };
 }
 
-export const api = createApi();
+export const api = createApi(API_URL, (...args) => fetch(...args), defaultOutbox);

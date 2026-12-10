@@ -61,6 +61,17 @@ Avance:
    En iPhone, Safari y la app instalada no comparten datos: él vincula **desde la app** con "Pegar link de invitación".
 3. Ella sube el snapshot **cifrado**; él lo baja y lo descifra. El servidor solo guarda bytes ilegibles.
 
+### Sin internet: bandeja de salida (Background Sync, v0.39)
+- Lo que se comparte con la pareja (snapshot, mensajes, foto) se cifra **antes** de salir. Si no hay conexión,
+  el pedido ya cifrado queda en IndexedDB (`mydays-outbox`, `src/lib/outbox.js`) y la app no muestra error de envío:
+  el aviso dice "1 envío a tu pareja espera conexión".
+- Lo manda **solo el service worker** (`public/sw.js` → `flushOutbox`), así nunca sale dos veces:
+  - Chrome/Android: evento `sync` de Background Sync → sale cuando vuelve internet **aunque la app esté cerrada**.
+  - iPhone y Firefox (sin Background Sync): sale cuando la app vuelve a sincronizar (al volver internet o al abrirla).
+- Orden: si ya hay algo esperando, lo nuevo va detrás. Un snapshot nuevo reemplaza al viejo en la bandeja.
+- Servidor caído (5xx/429): se reintenta. Rechazado para siempre (ej. el vínculo ya no existe): se descarta.
+- "Borrar todo" borra también la bandeja.
+
 ### Endpoints (detalle en [`server/README.md`](../server/README.md))
 | Método | Ruta | Qué hace |
 |---|---|---|

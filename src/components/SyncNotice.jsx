@@ -8,6 +8,9 @@ import Mascot from './Mascot.jsx';
  * es un <output>, que el lector de pantalla anuncia sin interrumpir (guía `accessibility`, live regions "polite").
  */
 const pendingText = (n) => (n === 1 ? '1 respuesta del cuestionario espera' : `${n} respuestas del cuestionario esperan`);
+const queuedText = (n) => (n === 1
+  ? '1 envío a tu pareja espera conexión: sale solo cuando vuelva internet.'
+  : `${n} envíos a tu pareja esperan conexión: salen solos cuando vuelva internet.`);
 
 export default function SyncNotice({ error }) {
   const { state } = useStore();
@@ -39,6 +42,9 @@ export default function SyncNotice({ error }) {
             {last && `Última sincronización: ${timeAgo(last)}.`}
             {pending > 0 && ` ${pendingText(pending)} para enviarse.`}
           </span>
+        )}
+        {error.queued > 0 && (
+          <span className="muted small">{queuedText(error.queued)}</span>
         )}
       </span>
     </output>

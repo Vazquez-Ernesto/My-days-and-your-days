@@ -1,6 +1,6 @@
 // Service worker de My Days: hace que la app funcione sin internet.
 // Al cambiar algo importante, subí la versión para que se borre la caché vieja.
-const CACHE = 'mydays-v0.38.2';
+const CACHE = 'mydays-v0.39.0';
 // Rutas relativas a la ubicación del service worker (funciona también en una subcarpeta)
 // Al compilar, vite.config.js reemplaza el marcador por la lista de JS, CSS y la fuente de la app
 // (así hasta las pantallas que nunca se abrieron funcionan sin internet). En desarrollo queda vacía.
@@ -142,4 +142,80 @@ self.addEventListener('push', (event) => {
     // globito en el ícono (Badging API): se limpia al abrir la app
     self.navigator?.setAppBadge?.(1).catch(() => {}),
   ])));
+});
+
+// ===================== Bandeja de salida (Background Sync) =====================
+// Lo que se compartió con la pareja sin internet (ya cifrado, ver src/lib/outbox.js) sale cuando vuelve
+// la conexión, aunque la app esté cerrada. Solo el service worker vacía la bandeja: nunca sale dos veces.
+
+const OUTBOX_DB = 'mydays-outbox';
+const OUTBOX_STORE = 'requests';
+
+function openOutbox() {
+  return new Promise((resolve, reject) => {
+    const req = indexedDB.open(OUTBOX_DB, 1);
+    req.onupgradeneeded = () => req.result.createObjectStore(OUTBOX_STORE, { autoIncrement: true });
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+}
+
+/** El pedido más viejo de la bandeja ({ key, value }), o null si está vacía. */
+function oldestRequest(db) {
+  return new Promise((resolve, reject) => {
+    const req = db.transaction(OUTBOX_STORE, 'readonly').objectStore(OUTBOX_STORE).openCursor();
+    req.onsuccess = () => resolve(req.result ? { key: req.result.key, value: req.result.value } : null);
+    req.onerror = () => reject(req.error);
+  });
+}
+
+function removeRequest(db, key) {
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(OUTBOX_STORE, 'readwrite');
+    tx.objectStore(OUTBOX_STORE).delete(key);
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error);
+  });
+}
+
+// Vale la pena reintentar: sin conexión, servidor caído o "probá más tarde"
+const retryLater = (status) => status >= 500 || status === 408 || status === 429;
+
+/** Manda el pedido más viejo y sigue con el próximo: de a uno, para respetar el orden. */
+async function sendNext(db) {
+  const next = await oldestRequest(db);
+  if (!next) return;
+  const { url, method, headers, body } = next.value;
+  // guía deprioritize-background-fetches: es trabajo de fondo, no compite con lo que la persona está mirando
+  const res = await fetch(url, { method, headers, body, priority: 'low' }); // sin internet: tira error y se reintenta
+  if (retryLater(res.status)) throw new Error(`outbox: ${res.status}`);
+  await removeRequest(db, next.key); // enviado, o rechazado para siempre (ej. el vínculo ya no existe)
+  await sendNext(db);
+}
+
+async function sendOutbox() {
+  const db = await openOutbox();
+  try {
+    await sendNext(db);
+  } finally {
+    db.close();
+  }
+}
+
+// Un solo envío a la vez (el evento sync y el mensaje de la app pueden llegar juntos)
+let flushing = null;
+function flushOutbox() {
+  flushing ??= sendOutbox().finally(() => { flushing = null; });
+  return flushing;
+}
+
+// Background Sync: si falla, el navegador lo vuelve a intentar más tarde
+self.addEventListener('sync', (event) => {
+  if (event.tag === 'mydays-outbox') event.waitUntil(flushOutbox());
+});
+
+// Navegadores sin Background Sync (iPhone, Firefox): la app pide el envío cuando sincroniza
+self.addEventListener('message', (event) => {
+  if (event.origin !== self.location.origin) return; // solo las páginas de My Days
+  if (event.data?.type === 'flush-outbox') event.waitUntil(flushOutbox().catch(() => {}));
 });

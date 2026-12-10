@@ -1,4 +1,7 @@
-import { test, expect } from '@playwright/test';
+import { test, expect, devices } from '@playwright/test';
+import { mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { App, seed, freezeDate } from './helpers.js';
 
 /**
@@ -33,12 +36,18 @@ test.describe('modo pareja real (ella ↔ servidor ↔ él)', () => {
     await him.getByRole('button', { name: 'Vincular' }).click();
   }
 
+  /**
+   * Él quedó vinculado: ve "¡Listo, ya están vinculados!" mientras espera los datos de ella, o directamente
+   * los datos si ella ya los subió (ella sincroniza 800 ms después de invitar: si él se vincula justo ahí, no hay espera).
+   */
+  const linkedOk = (him) => expect(him.getByText('¡Listo, ya están vinculados! 💞').or(him.getByText('Compartiendo con Ana'))).toBeVisible();
+
   /** Ella y él ya vinculados, con ella en Ajustes viendo "Vinculada ✓". */
   async function linkedPair(browser) {
     const phones = await openPhones(browser);
     const { her, him, herApp, himApp } = phones;
     await joinWith(him, himApp, await createInvite(her, herApp));
-    await expect(him.getByText('¡Listo, ya están vinculados! 💞')).toBeVisible();
+    await linkedOk(him);
     await her.reload();
     await herApp.openSettings();
     await expect(her.getByText('Vinculada ✓')).toBeVisible();
@@ -91,7 +100,7 @@ test.describe('modo pareja real (ella ↔ servidor ↔ él)', () => {
       // 1) Ella invita, él pega el link (dentro de un mensaje de WhatsApp) y se vincula
       const link = await createInvite(her, herApp);
       await joinWith(him, himApp, link);
-      await expect(him.getByText('¡Listo, ya están vinculados! 💞')).toBeVisible();
+      await linkedOk(him);
       // los guardamos ya: al desvincularse, la app de él olvida su token (y el teléfono sigue en el servidor)
       tokens = await tokensOf([herApp, himApp]);
 
@@ -100,9 +109,11 @@ test.describe('modo pareja real (ella ↔ servidor ↔ él)', () => {
       await herApp.openSettings();
       await expect(her.getByText('Vinculada ✓')).toBeVisible();
 
-      // 3) Él actualiza y ve el ciclo de Ana
-      await him.getByRole('button', { name: 'Actualizar' }).click();
-      await expect(him.getByText('Compartiendo con Ana')).toBeVisible();
+      // 3) Él actualiza y ve el ciclo de Ana (puede que ella todavía esté subiendo: reintenta, como la app)
+      await expect(async () => {
+        await him.getByRole('button', { name: 'Actualizar' }).click();
+        await expect(him.getByText('Compartiendo con Ana')).toBeVisible({ timeout: 1500 });
+      }).toPass({ timeout: 20_000 });
       await expect(himApp.ringBig).toBeVisible();
 
       // 4) Ella comparte un momento; él lo ve
@@ -183,7 +194,7 @@ test.describe('modo pareja real (ella ↔ servidor ↔ él)', () => {
     const { her, him, herApp, himApp } = await openPhones(browser);
     const link = await createInvite(her, herApp);
     await joinWith(him, himApp, link);
-    await expect(him.getByText('¡Listo, ya están vinculados! 💞')).toBeVisible();
+    await linkedOk(him);
 
     const intruder = await (await browser.newContext()).newPage();
     await joinWith(intruder, new App(intruder), link);
@@ -194,7 +205,7 @@ test.describe('modo pareja real (ella ↔ servidor ↔ él)', () => {
     const { her, him, herApp, himApp } = await openPhones(browser);
     const link = await createInvite(her, herApp);
     await joinWith(him, himApp, link);
-    await expect(him.getByText('¡Listo, ya están vinculados! 💞')).toBeVisible();
+    await linkedOk(him);
     await her.reload();
 
     // 1) Ella marca manchado y le deja una nota
@@ -262,7 +273,7 @@ test.describe('modo pareja real (ella ↔ servidor ↔ él)', () => {
     for (const p of [her, him]) p.on('request', (r) => r.url().includes('/profile') && r.postData() && sent.push(r.postData()));
     const link = await createInvite(her, herApp);
     await joinWith(him, himApp, link);
-    await expect(him.getByText('¡Listo, ya están vinculados! 💞')).toBeVisible();
+    await linkedOk(him);
 
     // Imagen de prueba generada en el navegador (un cuadrado de color)
     const photo = async (page, color) => Buffer.from(await page.evaluate((c) => {
@@ -324,7 +335,7 @@ test.describe('modo pareja real (ella ↔ servidor ↔ él)', () => {
     const { her, him, herApp, himApp } = await openPhones(browser);
     const link = await createInvite(her, herApp);
     await joinWith(him, himApp, link);
-    await expect(him.getByText('¡Listo, ya están vinculados! 💞')).toBeVisible();
+    await linkedOk(him);
     // ya vinculados, "viajamos" a una fecha con rondas (la invitación ya no importa)
     await freezeDate(her, '2026-11-27');
     await freezeDate(him, '2026-11-27');
@@ -376,7 +387,7 @@ test.describe('modo pareja real (ella ↔ servidor ↔ él)', () => {
     const { her, him, herApp, himApp } = await openPhones(browser);
     const link = await createInvite(her, herApp);
     await joinWith(him, himApp, link);
-    await expect(him.getByText('¡Listo, ya están vinculados! 💞')).toBeVisible();
+    await linkedOk(him);
     await her.reload();
     await expect(async () => {
       await him.getByRole('button', { name: 'Actualizar' }).click();
@@ -403,6 +414,86 @@ test.describe('modo pareja real (ella ↔ servidor ↔ él)', () => {
     await herApp.openTab('Calendario');
     await expect(her.locator(`[data-date="${today}"] .cal__marks`)).toContainText('💗');
     await expect(her.locator('.day-note-received')).toContainText('“Pensando en vos 💗”');
+  });
+
+  /** Él deja una nota para hoy SIN internet: queda cifrada en la bandeja de salida y el aviso lo cuenta. */
+  async function noteWhileOffline(him, himApp) {
+    await him.waitForFunction(() => navigator.serviceWorker.controller); // la bandeja la vacía el service worker
+    await him.context().setOffline(true);
+    const today = await him.evaluate(() => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; });
+    await himApp.openTab('Calendario');
+    await him.locator(`[data-date="${today}"]`).click();
+    await him.getByRole('button', { name: 'Pensando en vos 💗' }).click();
+    await him.getByRole('button', { name: 'Enviar' }).click();
+    await himApp.openTab('Hoy');
+    await him.getByRole('button', { name: 'Actualizar' }).click();
+    await expect(him.locator('output.sync-notice')).toContainText('1 envío a tu pareja espera conexión: sale solo cuando vuelva internet.');
+    const queued = await him.evaluate(() => new Promise((resolve) => {
+      const req = indexedDB.open('mydays-outbox', 1);
+      req.onsuccess = () => {
+        const all = req.result.transaction('requests').objectStore('requests').getAll();
+        all.onsuccess = () => resolve(all.result);
+      };
+    }));
+    expect(queued).toHaveLength(1);
+    expect(queued[0].body).not.toContain('Pensando'); // en la bandeja ya está cifrada
+    expect(JSON.parse(queued[0].body)).toEqual({ ciphertext: expect.any(String), iv: expect.any(String) });
+  }
+
+  async function herSeesNote(her) {
+    await expect(async () => {
+      await her.reload();
+      await expect(her.locator('.reminder--daynote')).toContainText('te dejó una nota para hoy 💗', { timeout: 2000 });
+    }).toPass({ timeout: 40_000 });
+  }
+
+  async function sharingWithAna(him) {
+    await linkedOk(him);
+    await expect(async () => {
+      await him.getByRole('button', { name: 'Actualizar' }).click();
+      await expect(him.getByText('Compartiendo con Ana')).toBeVisible({ timeout: 1500 });
+    }).toPass({ timeout: 20_000 });
+  }
+
+  test('sin internet: la nota de él espera en la bandeja y sale sola cuando vuelve la conexión', async ({ browser }) => {
+    test.setTimeout(90_000);
+    const { her, him, herApp, himApp } = await openPhones(browser);
+    await joinWith(him, himApp, await createInvite(her, herApp));
+    await her.reload();
+    await sharingWithAna(him);
+    // Como en iPhone o Firefox (este navegador de prueba no tiene Background Sync): la manda la app al volver internet
+    await noteWhileOffline(him, himApp);
+    await him.context().setOffline(false);
+    await herSeesNote(her);
+    await expect(him.locator('output.sync-notice')).toHaveCount(0);
+  });
+
+  test('Background Sync (Chrome): él deja una nota sin internet, cierra la app y a ella le llega igual', async ({ browser, playwright, baseURL }) => {
+    test.setTimeout(120_000);
+    // Background Sync no existe en incógnito ni en el Chromium "headless shell": acá va un Chrome completo con perfil
+    const { defaultBrowserType, ...pixel } = devices['Pixel 7'];
+    const himContext = await playwright.chromium.launchPersistentContext(mkdtempSync(join(tmpdir(), 'mydays-el-')), {
+      ...pixel, baseURL, channel: 'chromium', locale: 'es-AR', timezoneId: 'America/Argentina/Buenos_Aires',
+    });
+    try {
+      const her = await (await browser.newContext()).newPage();
+      await seed(her, { sharing: { name: 'Ana' } });
+      const herApp = new App(her);
+      const him = himContext.pages()[0] ?? await himContext.newPage();
+      const himApp = new App(him);
+      await joinWith(him, himApp, await createInvite(her, herApp));
+      await her.reload();
+      await sharingWithAna(him);
+      await noteWhileOffline(him, himApp);
+      expect(await him.evaluate(async () => (await navigator.serviceWorker.ready).sync.getTags())).toContain('mydays-outbox');
+
+      // Él cierra la app; cuando vuelve internet, Chrome despierta al service worker y la manda
+      await him.close();
+      await himContext.setOffline(false);
+      await herSeesNote(her);
+    } finally {
+      await himContext.close();
+    }
   });
 
   test('borrar todo: se borra también del servidor y él se entera', async ({ browser }) => {

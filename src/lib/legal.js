@@ -61,7 +61,8 @@ export const LEGAL_SECTIONS = [
     id: 'pareja', title: 'Modo pareja',
     blocks: [
       'Compartís solo lo que elegís en «Qué ve tu pareja». Eso se cifra en tu teléfono (AES-GCM de 256 bits) con una clave que '
-        + 'tienen únicamente los dos teléfonos vinculados: el servidor guarda datos cifrados que no puede leer.',
+        + 'tienen únicamente los dos teléfonos vinculados: el servidor guarda datos cifrados que no puede leer. '
+        + 'Si no hay internet, lo que compartís espera en tu teléfono, ya cifrado, y se envía solo cuando vuelve la conexión.',
       'Tu nota privada y la píldora nunca se comparten. Si no compartís la fertilidad, tu pareja no ve nada sobre ella. '
         + 'El embarazo tampoco se comparte salvo que actives «Mi embarazo» (entonces viaja, cifrada, solo la fecha de tu última menstruación).',
       'Los mensajes (respuestas, notas, momentos y el cuestionario) se borran solos del servidor a los 90 días: cada teléfono ya los guardó. '

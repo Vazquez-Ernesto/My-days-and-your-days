@@ -131,7 +131,7 @@ Ordenados por valor para la usuaria / esfuerzo. Ninguno es necesario para public
 | # | Evolutivo | Para qué | Esfuerzo | Plan |
 |---|---|---|---|---|
 | 1 | **Origen de la fecha de parto** (FUM o ecografía) | El informe dice de dónde sale la FPP; la obstetra corrige por ecografía | Bajo | Premium |
-| 2 | **Background Sync** (`sync` en el service worker) | Lo que se comparte con la pareja sin internet sale solo cuando vuelve la conexión, aunque la app esté cerrada | Medio: el SW tiene que leer la clave de IndexedDB y cifrar | Gratis |
+| 2 | ✅ **Background Sync** (`sync` en el service worker) — v0.39 | Lo que se comparte con la pareja sin internet sale solo cuando vuelve la conexión, aunque la app esté cerrada | Medio: el SW tiene que leer la clave de IndexedDB y cifrar | Gratis |
 | 3 | **Periodic Background Sync** (`periodicsync`) | Actualizar los datos de la pareja y los recordatorios locales una vez por día sin abrir la app (solo Android/Chrome con la app instalada) | Medio | Gratis |
 | 4 | **Share Target** | Compartir a My Days un texto (por ej. lo que dijo la médica) y que quede en la nota del día | Bajo-medio | Gratis |
 | 5 | **Widgets** (Windows; Android todavía no los soporta en PWA) | Ver "faltan N días" sin abrir la app | Alto, poco alcance hoy | — |
