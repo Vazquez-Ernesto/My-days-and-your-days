@@ -1,6 +1,6 @@
 // Service worker de My Days: hace que la app funcione sin internet.
 // Al cambiar algo importante, subí la versión para que se borre la caché vieja.
-const CACHE = 'mydays-v0.39.0';
+const CACHE = 'mydays-v0.40.0';
 // Rutas relativas a la ubicación del service worker (funciona también en una subcarpeta)
 // Al compilar, vite.config.js reemplaza el marcador por la lista de JS, CSS y la fuente de la app
 // (así hasta las pantallas que nunca se abrieron funcionan sin internet). En desarrollo queda vacía.
@@ -219,3 +219,16 @@ self.addEventListener('message', (event) => {
   if (event.origin !== self.location.origin) return; // solo las páginas de My Days
   if (event.data?.type === 'flush-outbox') event.waitUntil(flushOutbox().catch(() => {}));
 });
+
+// ===================== Periodic Background Sync (una vez por día) =====================
+// Chrome/Android, con la app instalada: despierta al service worker aunque la app no se abra.
+// 1) baja la versión nueva de la app (al abrirla ya está actualizada y funciona sin internet);
+// 2) reintenta la bandeja de salida (Background Sync se rinde después de unos pocos intentos).
+// No lee ni manda nada nuevo de la persona: solo termina lo que ya estaba pendiente.
+self.addEventListener('periodicsync', (event) => {
+  if (event.tag === 'mydays-daily') event.waitUntil(dailyCheck());
+});
+
+function dailyCheck() {
+  return Promise.allSettled([self.registration.update(), flushOutbox()]);
+}

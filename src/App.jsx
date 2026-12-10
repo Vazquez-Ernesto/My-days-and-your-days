@@ -28,6 +28,7 @@ import { useBilling } from './lib/useBilling.js';
 import { isReturnFromCheckout } from './lib/billing.js';
 import { readAction, clearAction, clearBadge } from './lib/deepLinks.js';
 import { track } from './lib/usage.js';
+import { registerDailySync } from './lib/periodicSync.js';
 import Icon from './components/Icons.jsx';
 import { permission, showNotification } from './lib/notifications.js';
 import { isTimeReached } from './lib/reminders.js';
@@ -48,6 +49,17 @@ function useReminderNotifications() {
     pending.forEach((r) => showNotification(r.title, { body: r.body, tag: r.type }).catch(() => {}));
     markNotified(pending.map((r) => r.id));
   }, [enabled, reminders, state.notified, markNotified, tick]);
+}
+
+/** Periodic Sync: el chequeo diario del service worker (también cuando el service worker recién toma el control). */
+function useDailySync() {
+  useEffect(() => {
+    const sw = navigator.serviceWorker;
+    const run = () => { registerDailySync().catch(() => {}); };
+    run();
+    sw?.addEventListener('controllerchange', run);
+    return () => sw?.removeEventListener('controllerchange', run);
+  }, []);
 }
 
 function useTheme(theme) {
@@ -94,6 +106,7 @@ export default function App() {
   const [showWithdrawal, setShowWithdrawal] = useState(() => readAction() === 'arrepentimiento');
   useTheme(state.settings.theme);
   useReminderNotifications();
+  useDailySync();
   const { syncNow, error: syncError } = useCloudSync();
   const billing = useBilling(state.onboarded && state.role !== 'partner');
 

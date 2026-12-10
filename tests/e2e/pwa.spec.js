@@ -1,4 +1,7 @@
-import { test, expect } from '@playwright/test';
+import { test, expect, devices } from '@playwright/test';
+import { mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { App, freezeDate, seed } from './helpers.js';
 
 test('el manifest es válido para instalar la app', async ({ request }) => {
@@ -121,3 +124,54 @@ test('sin internet se abren hasta las pantallas que nunca se habían abierto (el
   await page.getByRole('button', { name: 'Copia de seguridad' }).click();
   await expect(page.getByRole('heading', { name: 'Copia de seguridad' })).toBeVisible();
 });
+
+test('Periodic Sync (Chrome, app instalada): registra el chequeo diario y, al dispararse con la app cerrada, manda lo pendiente', async ({ playwright, baseURL }) => {
+  test.setTimeout(60_000);
+  // Periodic Sync no existe en incógnito ni en el Chromium "headless shell": Chrome completo con perfil
+  const { defaultBrowserType, ...pixel } = devices['Pixel 7'];
+  const context = await playwright.chromium.launchPersistentContext(mkdtempSync(join(tmpdir(), 'mydays-ps-')), {
+    ...pixel, baseURL, channel: 'chromium', locale: 'es-AR', timezoneId: 'America/Argentina/Buenos_Aires',
+  });
+  try {
+    // Lo que pide el service worker (context.route también ve sus pedidos en Chromium)
+    const sent = [];
+    await context.route('https://srv.test/**', (route) => { sent.push(route.request().postData()); return route.fulfill({ status: 201, body: '{}' }); });
+
+    const page = context.pages()[0] ?? await context.newPage();
+    // Chrome da este permiso cuando la app está instalada (Playwright no lo conoce: va por DevTools)
+    await (await context.newCDPSession(page)).send('Browser.setPermission', {
+      permission: { name: 'periodic-background-sync' }, setting: 'granted', origin: new URL(baseURL).origin,
+    });
+    await page.goto('/');
+    await page.waitForFunction(() => navigator.serviceWorker.controller);
+    await expect.poll(() => page.evaluate(async () => (await navigator.serviceWorker.ready).periodicSync.getTags())).toContain('mydays-daily');
+
+    // Algo quedó pendiente para la pareja (como si Background Sync se hubiera rendido)
+    await page.evaluate(() => new Promise((resolve) => {
+      const req = indexedDB.open('mydays-outbox', 1);
+      req.onupgradeneeded = () => req.result.createObjectStore('requests', { autoIncrement: true });
+      req.onsuccess = () => {
+        const tx = req.result.transaction('requests', 'readwrite');
+        tx.objectStore('requests').add({ url: 'https://srv.test/api/pairs/p/messages', method: 'POST', headers: {}, body: '{"ciphertext":"c","iv":"i"}' });
+        tx.oncomplete = resolve;
+      };
+    }));
+    await page.close(); // la app está cerrada
+
+    // Chrome dispara el chequeo diario (en la prueba lo forzamos con DevTools)
+    const helper = await context.newPage();
+    const cdp = await context.newCDPSession(helper);
+    const registration = new Promise((resolve) => cdp.on('ServiceWorker.workerRegistrationUpdated', ({ registrations }) => {
+      const r = registrations.find((x) => x.scopeURL.startsWith(baseURL) && !x.isDeleted);
+      if (r) resolve(r.registrationId);
+    }));
+    await cdp.send('ServiceWorker.enable');
+    await cdp.send('ServiceWorker.dispatchPeriodicSyncEvent', { origin: new URL(baseURL).origin, registrationId: await registration, tag: 'mydays-daily' });
+    await expect.poll(() => sent).toEqual(['{"ciphertext":"c","iv":"i"}']);
+    // registration.update() (bajar la versión nueva) lo pide Chrome por fuera de lo que intercepta Playwright:
+    // lo cubre el test unitario del service worker real (src/lib/sw.test.js)
+  } finally {
+    await context.close();
+  }
+});
+

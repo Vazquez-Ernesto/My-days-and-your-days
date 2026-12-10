@@ -121,9 +121,11 @@ describe('service worker: bandeja de salida (Background Sync)', () => {
   /** Carga el sw.js real con un IndexedDB en memoria y un fetch simulado. */
   function loadWithOutbox(fetchImpl) {
     const handlers = {};
+    const updates = [];
     const self = {
       addEventListener: (type, fn) => { handlers[type] = fn; },
-      registration: { scope: 'https://app/' }, clients: {}, location: { origin: 'https://app' }, skipWaiting: () => {},
+      registration: { scope: 'https://app/', update: async () => { updates.push(Date.now()); } },
+      clients: {}, location: { origin: 'https://app' }, skipWaiting: () => {},
     };
     const idb = new IDBFactory();
     new Function('self', 'indexedDB', 'caches', 'fetch', source)(self, idb, {}, fetchImpl);
@@ -132,7 +134,7 @@ describe('service worker: bandeja de salida (Background Sync)', () => {
       handlers[type]({ ...event, waitUntil: (p) => { done = p; } });
       return done;
     };
-    return { idb, fire };
+    return { idb, fire, updates };
   }
   const queue = async (idb, ...requests) => { for (const r of requests) await enqueue(r, idb); };
   const msg = (body) => ({ url: 'https://srv/api/pairs/p/messages', method: 'POST', headers: { Authorization: 'Bearer t' }, body });
@@ -187,5 +189,24 @@ describe('service worker: bandeja de salida (Background Sync)', () => {
     expect(await fire('sync', { tag: 'otra-cosa' })).toBeUndefined();
     expect(await fire('message', { origin: 'https://app', data: { type: 'hola' } })).toBeUndefined();
     expect(await pendingCount(idb)).toBe(1);
+  });
+
+  it('Periodic Sync: una vez por día baja la versión nueva y reintenta lo pendiente', async () => {
+    const sent = [];
+    const { idb, fire, updates } = loadWithOutbox(async (url, init) => { sent.push(init.body); return { status: 201 }; });
+    await queue(idb, msg('quedó pendiente'));
+    await fire('periodicsync', { tag: 'mydays-daily' });
+    expect(updates).toHaveLength(1);
+    expect(sent).toEqual(['quedó pendiente']);
+    expect(await pendingCount(idb)).toBe(0);
+  });
+
+  it('Periodic Sync: sin internet no falla (mañana vuelve a intentar) y no pierde nada', async () => {
+    const { idb, fire, updates } = loadWithOutbox(async () => { throw new TypeError('Failed to fetch'); });
+    await queue(idb, msg('uno'));
+    await expect(fire('periodicsync', { tag: 'mydays-daily' })).resolves.toBeDefined();
+    expect(updates).toHaveLength(1);
+    expect(await pendingCount(idb)).toBe(1);
+    expect(await fire('periodicsync', { tag: 'otra-cosa' })).toBeUndefined();
   });
 });
