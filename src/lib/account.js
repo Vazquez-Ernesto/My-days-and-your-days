@@ -1,5 +1,6 @@
 // "Borrar todo": primero el servidor (vínculo, lo compartido, avisos y suscripción), después el teléfono.
 import { api } from './api.js';
+import { unregisterDailySync } from './periodicSync.js';
 
 /** Errores con los que conviene ofrecer "borrar solo en este teléfono" (no hay cómo llegar al servidor). */
 export const UNREACHABLE = ['NETWORK', 'SERVER_DOWN'];
@@ -33,6 +34,7 @@ export async function forgetBrowserData() {
     const reg = await navigator.serviceWorker?.getRegistration();
     await (await reg?.pushManager?.getSubscription())?.unsubscribe();
   } catch { /* sin service worker o sin permiso: no hay nada que borrar */ }
+  await unregisterDailySync(); // que el navegador deje de despertar al service worker
   try {
     indexedDB.deleteDatabase('mydays');
     indexedDB.deleteDatabase('mydays-outbox'); // lo que esperaba para enviarse a la pareja

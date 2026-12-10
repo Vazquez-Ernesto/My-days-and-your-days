@@ -71,6 +71,8 @@ Avance:
 - Orden: si ya hay algo esperando, lo nuevo va detrás. Un snapshot nuevo reemplaza al viejo en la bandeja.
 - Servidor caído (5xx/429): se reintenta. Rechazado para siempre (ej. el vínculo ya no existe): se descarta.
 - "Borrar todo" borra también la bandeja.
+- **Periodic Sync (v0.40)**: con la app instalada en Chrome/Edge, una vez por día el service worker reintenta la
+  bandeja (Background Sync se rinde a los pocos intentos) y baja la versión nueva de la app. No lee ni manda nada nuevo.
 
 ### Endpoints (detalle en [`server/README.md`](../server/README.md))
 | Método | Ruta | Qué hace |
