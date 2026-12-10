@@ -135,9 +135,8 @@ export function useCloudSync(api = defaultApi) {
     const { state, setPartnerSnapshot, setPartnerUnlinked, markRepliesSent, updatePartner, markDayNotesSent } = ref.current;
     const c = state.cloud;
     try {
+      // Primero lo que él manda (sin internet queda en la bandeja de salida), después lo que baja
       await sendQuizAnswers(api, ref.current, state.partner.myName);
-      const { last } = await readMessages(api, ref.current, state.partner.messagesSince);
-      if (last) updatePartner({ messagesSince: last });
       const pending = state.partner.replies.filter((r) => !r.sent);
       for (const r of pending) {
         await api.postMessage(c.token, c.pairId, await encryptJSON(c.key, { type: 'reply', text: r.text, name: state.partner.myName }));
@@ -148,6 +147,8 @@ export function useCloudSync(api = defaultApi) {
       await Promise.all(notes.map(async ([date, n]) => api.postMessage(c.token, c.pairId,
         await encryptJSON(c.key, { type: 'dayNote', date, text: n.text, name: state.partner.myName }))));
       if (notes.length) markDayNotesSent(notes.map(([date]) => date));
+      const { last } = await readMessages(api, ref.current, state.partner.messagesSince);
+      if (last) updatePartner({ messagesSince: last });
       try {
         const remote = await api.getSnapshot(c.token, c.pairId);
         if (remote.updatedAt !== state.partner.snapshot?.syncedAt) {
@@ -172,11 +173,14 @@ export function useCloudSync(api = defaultApi) {
     if (state.role === 'partner' && state.partner.unlinked) return;
     busy.current = true;
     try {
+      api.flushQueued?.(); // lo que quedó en la bandeja de salida sale primero (iPhone y Firefox no tienen Background Sync)
       if (state.role === 'partner') await syncPartner();
       else await syncOwner();
       ref.current.updateCloud({ lastSyncAt: new Date().toISOString() });
       setError(null);
     } catch (e) {
+      // cuántos envíos a la pareja esperan conexión (para el aviso)
+      e.queued = (await api.queuedCount?.()) ?? 0;
       setError(e);
     } finally {
       busy.current = false;
@@ -185,7 +189,7 @@ export function useCloudSync(api = defaultApi) {
         setTimeout(() => syncNowRef.current(), 0);
       }
     }
-  }, [syncOwner, syncPartner]);
+  }, [api, syncOwner, syncPartner]);
   const syncNowRef = useRef(syncNow);
   syncNowRef.current = syncNow;
 
@@ -197,7 +201,13 @@ export function useCloudSync(api = defaultApi) {
     const id = setInterval(syncNow, SYNC_INTERVAL_MS);
     const onVisible = () => document.visibilityState === 'visible' && syncNow();
     document.addEventListener('visibilitychange', onVisible);
-    return () => { clearInterval(id); document.removeEventListener('visibilitychange', onVisible); };
+    // volvió internet: sale enseguida lo que esperaba en la bandeja y se baja lo nuevo
+    window.addEventListener('online', syncNow);
+    return () => {
+      clearInterval(id);
+      document.removeEventListener('visibilitychange', onVisible);
+      window.removeEventListener('online', syncNow);
+    };
   }, [linked, role, syncNow]);
 
   // Ella: cuando cambia lo que comparte (o envía un momento), sincronizamos enseguida

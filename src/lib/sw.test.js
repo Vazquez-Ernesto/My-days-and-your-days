@@ -2,6 +2,8 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { generateKey, encryptJSON } from './crypto.js';
+import { IDBFactory } from 'fake-indexeddb';
+import { enqueue, pendingCount } from './outbox.js';
 
 const source = readFileSync(new URL('../../public/sw.js', import.meta.url), 'utf8');
 
@@ -112,5 +114,69 @@ describe('service worker: notificaciones push', () => {
     expect(await sw.click('no-log:2026-11-29')).toEqual(['https://app/?accion=registrar']);
     expect(await sw.click('daynote:2026-12-03')).toEqual(['https://app/?accion=calendario']);
     expect(await sw.click('quiz:r2')).toEqual(['https://app/']);
+  });
+});
+
+describe('service worker: bandeja de salida (Background Sync)', () => {
+  /** Carga el sw.js real con un IndexedDB en memoria y un fetch simulado. */
+  function loadWithOutbox(fetchImpl) {
+    const handlers = {};
+    const self = {
+      addEventListener: (type, fn) => { handlers[type] = fn; },
+      registration: { scope: 'https://app/' }, clients: {}, location: { origin: 'https://app' }, skipWaiting: () => {},
+    };
+    const idb = new IDBFactory();
+    new Function('self', 'indexedDB', 'caches', 'fetch', source)(self, idb, {}, fetchImpl);
+    const fire = async (type, event) => {
+      let done;
+      handlers[type]({ ...event, waitUntil: (p) => { done = p; } });
+      return done;
+    };
+    return { idb, fire };
+  }
+  const queue = async (idb, ...requests) => { for (const r of requests) await enqueue(r, idb); };
+  const msg = (body) => ({ url: 'https://srv/api/pairs/p/messages', method: 'POST', headers: { Authorization: 'Bearer t' }, body });
+
+  it('con el evento sync manda todo en orden, con prioridad baja, y vacía la bandeja', async () => {
+    const sent = [];
+    const { idb, fire } = loadWithOutbox(async (url, init) => { sent.push({ url, ...init }); return { status: 201 }; });
+    await queue(idb, msg('uno'), msg('dos'));
+    await fire('sync', { tag: 'mydays-outbox' });
+    expect(sent.map((r) => r.body)).toEqual(['uno', 'dos']);
+    expect(sent[0]).toMatchObject({ method: 'POST', headers: { Authorization: 'Bearer t' }, priority: 'low' });
+    expect(await pendingCount(idb)).toBe(0);
+  });
+
+  it('sin internet falla (el navegador reintenta más tarde) y no pierde nada', async () => {
+    const { idb, fire } = loadWithOutbox(async () => { throw new TypeError('Failed to fetch'); });
+    await queue(idb, msg('uno'));
+    await expect(fire('sync', { tag: 'mydays-outbox' })).rejects.toThrow();
+    expect(await pendingCount(idb)).toBe(1);
+  });
+
+  it('servidor caído (5xx) o "probá más tarde" (429): se reintenta; rechazado para siempre (4xx): se descarta', async () => {
+    const answers = [503, 404, 201];
+    const { idb, fire } = loadWithOutbox(async () => ({ status: answers.shift() }));
+    await queue(idb, msg('uno'), msg('dos'));
+    await expect(fire('sync', { tag: 'mydays-outbox' })).rejects.toThrow('503');
+    expect(await pendingCount(idb)).toBe(2);
+    await fire('sync', { tag: 'mydays-outbox' }); // 404 (el vínculo ya no existe): se descarta; el segundo sale
+    expect(await pendingCount(idb)).toBe(0);
+  });
+
+  it('el mensaje de la app (iPhone/Firefox) y el sync juntos no mandan nada dos veces', async () => {
+    const sent = [];
+    const { idb, fire } = loadWithOutbox(async (url, init) => { sent.push(init.body); return { status: 201 }; });
+    await queue(idb, msg('uno'), msg('dos'));
+    await Promise.all([fire('message', { data: { type: 'flush-outbox' } }), fire('sync', { tag: 'mydays-outbox' })]);
+    expect(sent).toEqual(['uno', 'dos']);
+  });
+
+  it('ignora otros tags y otros mensajes', async () => {
+    const { idb, fire } = loadWithOutbox(async () => ({ status: 201 }));
+    await queue(idb, msg('uno'));
+    expect(await fire('sync', { tag: 'otra-cosa' })).toBeUndefined();
+    expect(await fire('message', { data: { type: 'hola' } })).toBeUndefined();
+    expect(await pendingCount(idb)).toBe(1);
   });
 });

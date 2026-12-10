@@ -27,7 +27,7 @@ export async function forgetPartnerDevice(cloud, client = api) {
   await client.deleteEverything(cloud.token).catch(() => {});
 }
 
-/** Lo que queda en el navegador fuera del estado: la suscripción push y las claves en IndexedDB. */
+/** Lo que queda en el navegador fuera del estado: la suscripción push, las claves y la bandeja de salida en IndexedDB. */
 export async function forgetBrowserData() {
   try {
     const reg = await navigator.serviceWorker?.getRegistration();
@@ -35,5 +35,6 @@ export async function forgetBrowserData() {
   } catch { /* sin service worker o sin permiso: no hay nada que borrar */ }
   try {
     indexedDB.deleteDatabase('mydays');
+    indexedDB.deleteDatabase('mydays-outbox'); // lo que esperaba para enviarse a la pareja
   } catch { /* navegador sin IndexedDB */ }
 }

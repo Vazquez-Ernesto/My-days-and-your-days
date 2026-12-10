@@ -1,7 +1,7 @@
 {
   "name": "my-days",
   "private": true,
-  "version": "0.38.2",
+  "version": "0.39.0",
   "type": "module",
   "engines": {
     "node": ">=20.19"
@@ -25,6 +25,7 @@
     "@neon/config": "^1.14.0",
     "@playwright/test": "1.63.0",
     "@vitejs/plugin-react": "^5.2.0",
+    "fake-indexeddb": "6.2.5",
     "vite": "^7.3.7",
     "vitest": "^4.1.12"
   }
